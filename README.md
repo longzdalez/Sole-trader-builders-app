@@ -1,4 +1,8 @@
-# BP Builders (was "Pete Work")
+# Sole Traders
+
+Job, quote, invoice and money app for UK sole traders. Made from the BP Builders app (was "Pete Work"); see HANDOVER.md.
+
+## Original BP Builders notes
 
 New to this code? Read [HANDOVER.md](HANDOVER.md) first.
 

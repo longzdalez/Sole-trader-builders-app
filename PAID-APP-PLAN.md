@@ -1,6 +1,10 @@
-# Making Sole Trader Builders a paid app
+# Making Sole Traders a paid app
 
-Plan agreed 1 Dec 2026: sell the sole trader version to UK one-person trades (plumbers, electricians, decorators, joiners, builders) for about £12 a month, with a free trial.
+Plan agreed 1 Dec 2026: sell the app, now called **Sole Traders**, to UK one-person trades (plumbers, electricians, decorators, joiners, builders) for about £12 a month, with a free trial.
+
+## Name
+
+The app is called **Sole Traders** (name on the phone, Play listing and website). The repo name and the Android package id (`io.github.longzdalez.soletraderbuilders`) stay as they are: the package id can never change once the app is on Google Play, people never see it, and renaming the repo would change the website address the Android app opens.
 
 ## Prices (suggested)
 

@@ -219,7 +219,7 @@ export default function Settings() {
             <li>Open the app from the new icon. To add files from WhatsApp or email, press <b>Share</b> on the file and choose this app.</li>
           </ol>
         </section>
-        <p className="hint">{b.name || DEFAULT_NAME} · sole trader version 1.1 (1 Dec 2026)</p>
+        <p className="hint">Sole Traders · version 1.1 (1 Dec 2026)</p>
       </main>
     </div>
   )

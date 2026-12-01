@@ -1,8 +1,10 @@
-# Sole trader version (30 Nov 2026)
+# Sole Traders app (sole trader version, 30 Nov 2026)
+
+The app is called **Sole Traders** (renamed 1 Dec 2026). Default business name "My Business". Repo name and package id unchanged.
 
 This copy is the **one-person (sole trader) version** of the BP Builders app, made from the partnership app on 30 Nov 2026.
 - **No partnership features:** no B/P marking, no "who owes who", Settle up, Owed between you, Set against, 50/50 split, whose job, or whose phone. Every payment counts as the owner's. `useSettings()` returns `owners: [me]` (me = Settings → Your name, default "Me") so the money code still works. Money paid to yourself = wages with `drawing: true`.
-- **Changeable name:** Settings → Your business → Business name (`settings.business.name`, default "My Builders"). Used in the logo (house with the name's initials), page title, PDFs, backups. See `src/brand.js`. The home-screen icon is fixed (house with a door), since it can't change per user.
+- **Changeable name:** Settings → Your business → Business name (`settings.business.name`, default "My Business"). Used in the logo (house with the name's initials), page title, PDFs, backups. See `src/brand.js`. The home-screen icon is fixed (house with a door), since it can't change per user.
 - **Colour themes:** Settings → Colours (presets, two custom colours, Surprise me). `src/theme.js` moves every green in the style sheets to the main colour and every orange to the accent at run time; `tc()` does the same for colours set in code. Saved in localStorage `st_theme`.
 - **Own storage:** keys are `st_*`, IndexedDB `sole-files` / `sole-shared` / `sole-reminders`, cache `sole-work-v*` (it only clears its own caches), backup app id `sole-work` (it can still restore a partnership backup). So it can sit on the same site as the partnership app without touching its data.
 - Sync (Supabase) is still off (`public/config.js` empty).

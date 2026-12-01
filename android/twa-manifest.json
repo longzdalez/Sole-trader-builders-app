@@ -1,8 +1,8 @@
 {
   "packageId": "io.github.longzdalez.soletraderbuilders",
   "host": "longzdalez.github.io",
-  "name": "Builders: Sole Trader Job App",
-  "launcherName": "Builders",
+  "name": "Sole Traders: Jobs, Quotes & Invoices",
+  "launcherName": "Sole Traders",
   "display": "standalone",
   "themeColor": "#2F7A57",
   "themeColorDark": "#1E4D37",
