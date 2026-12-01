@@ -10,6 +10,7 @@ This copy is the **one-person (sole trader) version** of the BP Builders app, ma
 - **Card payments:** Settings → payment link (`business.payLink`), shown as Pay by card on invoice PDFs and in client messages (`src/payments.js`).
 - **Android app (Google Play):** `.github/workflows/android.yml` builds a Trusted Web Activity with Bubblewrap from `android/twa-manifest.json` and pushes an *unsigned* `.aab` to the `android-build` branch. It's signed with the owner's upload key (kept off GitHub) using `jarsigner`. For an update: bump `appVersionCode` and `appVersionName` in `android/twa-manifest.json`. Package id `io.github.longzdalez.soletraderbuilders`.
 - **Privacy policy:** `public/privacy.html` (needed for the Play listing).
+- **Paid app (1 Dec 2026):** 30-day free trial, then a Google Play subscription (`src/billing.js`, `src/Paywall.jsx`, route `#/subscribe`). Off until `billing.enabled` is true in `public/config.js`. Purchase checking and acknowledging: `supabase/functions/play-verify`. Full plan and owner steps: [PAID-APP-PLAN.md](PAID-APP-PLAN.md). localStorage keys `st_trial_start`, `st_sub`.
 
 Everything below is the original partnership handover; the parts about two owners and the Money centre's who-owes-who no longer apply.
 

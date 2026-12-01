@@ -7,6 +7,7 @@ import { accountantCsv } from './Money'
 import { shareOrDownload } from '../files'
 import { THEMES, getTheme, saveTheme, randomTheme } from '../theme'
 import { useBrand, DEFAULT_NAME } from '../brand'
+import { SubscriptionCard } from '../Paywall'
 import { canNotify, remindersOn, enableReminders, disableReminders } from '../reminders'
 
 function RemindersCard() {
@@ -171,6 +172,7 @@ export default function Settings() {
           <span><b>How to use the app</b><br /><span className="small muted">Simple steps for everything</span></span>
           <Icon name="right" size={20} />
         </button>
+        <SubscriptionCard />
         <YourBusinessCard />
         <ThemeCard />
         <BackupCard />
@@ -217,7 +219,7 @@ export default function Settings() {
             <li>Open the app from the new icon. To add files from WhatsApp or email, press <b>Share</b> on the file and choose this app.</li>
           </ol>
         </section>
-        <p className="hint">{b.name || DEFAULT_NAME} · sole trader version 1.0 (30 Nov 2026)</p>
+        <p className="hint">{b.name || DEFAULT_NAME} · sole trader version 1.1 (1 Dec 2026)</p>
       </main>
     </div>
   )

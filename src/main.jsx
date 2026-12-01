@@ -27,6 +27,9 @@ import VoiceButton from './Voice'
 import { Logo, UndoBar } from './ui'
 import { startReminders } from './reminders'
 import AlarmPopup from './AlarmPopup'
+import { useBilling } from './billing'
+import { Paywall, TrialBar } from './Paywall'
+import './paywall.css'
 import { applyTheme } from './theme'
 // Loaded after every page so the slick look sits on top
 import './theme3d.css'
@@ -35,7 +38,10 @@ import './quick-colours.css'
 function App() {
   const r = useRoute()
   const st = useStatus()
+  const bill = useBilling()
   if (!st.ready) return null
+  // Trial over and not subscribed: only the subscribe page, Settings (backup, exports) and Help stay open
+  if (!bill.access.ok && !['settings', 'help'].includes(r[0])) return <Paywall ended />
   if (cloudEnabled && !st.signedIn && r[0] !== 'settings') {
     return (
       <div className="page welcome">
@@ -72,12 +78,14 @@ function App() {
   else if (r[0] === 'help') page = <Help />
   else if (r[0] === 'accounts') page = <Accounts />
   else if (r[0] === 'finished') page = <FinishedJobs />
+  else if (r[0] === 'subscribe') page = <Paywall />
   else page = <Home />
   return <>
+    <TrialBar />
     {page}
     <UndoBar />
     <AlarmPopup />
-    {!['settings', 'share', 'search'].includes(r[0]) && <VoiceButton ctx={{ page: jobId ? (r[2] || 'job') : 'home', jobId, folderId: r[2] === 'folder' ? r[3] : null }} />}
+    {!['settings', 'share', 'search', 'subscribe'].includes(r[0]) && <VoiceButton ctx={{ page: jobId ? (r[2] || 'job') : 'home', jobId, folderId: r[2] === 'folder' ? r[3] : null }} />}
   </>
 }
 
