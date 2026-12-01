@@ -6,6 +6,10 @@ This copy is the **one-person (sole trader) version** of the BP Builders app, ma
 - **Colour themes:** Settings → Colours (presets, two custom colours, Surprise me). `src/theme.js` moves every green in the style sheets to the main colour and every orange to the accent at run time; `tc()` does the same for colours set in code. Saved in localStorage `st_theme`.
 - **Own storage:** keys are `st_*`, IndexedDB `sole-files` / `sole-shared` / `sole-reminders`, cache `sole-work-v*` (it only clears its own caches), backup app id `sole-work` (it can still restore a partnership backup). So it can sit on the same site as the partnership app without touching its data.
 - Sync (Supabase) is still off (`public/config.js` empty).
+- **Tax & accounts** page (`src/pages/Accounts.jsx`, route `#/accounts`): MTD quarterly figures under HMRC headings, Xero and QuickBooks bank-statement CSVs, HMRC links. No direct API links to HMRC, Xero or QuickBooks (those need registered developer apps and a server).
+- **Card payments:** Settings → payment link (`business.payLink`), shown as Pay by card on invoice PDFs and in client messages (`src/payments.js`).
+- **Android app (Google Play):** `.github/workflows/android.yml` builds a Trusted Web Activity with Bubblewrap from `android/twa-manifest.json` and pushes an *unsigned* `.aab` to the `android-build` branch. It's signed with the owner's upload key (kept off GitHub) using `jarsigner`. For an update: bump `appVersionCode` and `appVersionName` in `android/twa-manifest.json`. Package id `io.github.longzdalez.soletraderbuilders`.
+- **Privacy policy:** `public/privacy.html` (needed for the Play listing).
 
 Everything below is the original partnership handover; the parts about two owners and the Money centre's who-owes-who no longer apply.
 
