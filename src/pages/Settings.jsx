@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { put, useRecord, signIn, signUp } from '../store'
+import { put, useRecord, signIn, signUp, signOut, resetPassword, cloudEnabled, useStatus } from '../store'
 import { Icon, TopBar, Field } from '../ui'
 import { nav, back } from '../router'
 import { BackupCard } from '../Backup'
@@ -8,6 +8,7 @@ import { shareOrDownload } from '../files'
 import { THEMES, getTheme, saveTheme, randomTheme } from '../theme'
 import { useBrand, DEFAULT_NAME } from '../brand'
 import { SubscriptionCard } from '../Paywall'
+import { FeedbackCard } from '../Feedback'
 import { canNotify, remindersOn, enableReminders, disableReminders } from '../reminders'
 
 function RemindersCard() {
@@ -131,19 +132,40 @@ export function SignIn() {
   const go = async fn => {
     setErr(''); setBusy(true)
     try { await fn(email.trim(), pw) } catch (e) {
-      setErr(/confirm/i.test(e.message) ? 'Please open the email Supabase sent you and press the confirm link, then try again.' : e.message)
+      setErr(/not confirmed/i.test(e.message) ? 'Please open the email we sent you and press the confirm link, then try again.' : /invalid login/i.test(e.message) ? "That email and password don't match. Check them, or tap Forgot password." : e.message)
     }
     setBusy(false)
   }
   return (
     <div className="signin">
-      <p className="small">Sign in with your email and password to back your jobs up online.</p>
+      <p className="small">Sign in to keep a copy of everything online. If you lose or change your phone, sign in on the new one and it all comes back.</p>
       <Field label="Email" type="email" value={email} onChange={setEmail} live />
       <label className="field"><span>Password</span><input type="password" value={pw} onChange={e => setPw(e.target.value)} /></label>
       {err && <p className="error">{err}</p>}
       <button className="btn primary wide" disabled={busy} onClick={() => go(signIn)}>Sign in</button>
-      <button className="btn ghost wide" disabled={busy} onClick={() => { if (pw.length < 6) return setErr('Use a password of at least 6 characters'); go(signUp) }}>First time? Create your login</button>
+      <button className="btn ghost wide" disabled={busy} onClick={() => { if (pw.length < 8) return setErr('Use a password of at least 8 characters'); go(signUp) }}>First time? Create your login</button>
+      <button className="btn ghost small" disabled={busy} onClick={async () => {
+        if (!email.trim()) return setErr('Type your email first, then tap Forgot password.')
+        setErr(''); try { await resetPassword(email.trim()); setErr('We have emailed you a link to set a new password.') } catch (e) { setErr(e.message) }
+      }}>Forgot password</button>
     </div>
+  )
+}
+
+// Online backup: sign in so everything is kept in the cloud and comes back on a new phone
+function CloudCard() {
+  const st = useStatus()
+  if (!cloudEnabled) return null
+  return (
+    <section className="card">
+      <div className="card-head"><h2>Online backup</h2></div>
+      {st.signedIn ? <>
+        <p className="small" style={{ marginTop: 0 }}>Signed in as <b>{st.email}</b>. Everything you add is copied online{st.syncing ? '… saving now' : st.error ? '' : ' and up to date'}.</p>
+        {st.error && <p className="error">Online backup paused: {st.error}</p>}
+        <button className="btn ghost wide" onClick={() => signOut()}>Sign out</button>
+        <p className="small muted" style={{ marginBottom: 0 }}>Signing out keeps everything on this phone.</p>
+      </> : <SignIn />}
+    </section>
   )
 }
 
@@ -175,9 +197,11 @@ export default function Settings() {
         <SubscriptionCard />
         <YourBusinessCard />
         <ThemeCard />
+        <CloudCard />
         <BackupCard />
         <RemindersCard />
         <AccountantCard />
+        <FeedbackCard />
 
         <section className="card">
           <div className="card-head"><h2>Easier to read</h2></div>

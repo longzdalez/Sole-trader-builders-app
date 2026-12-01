@@ -2,6 +2,11 @@
 window.APP_CONFIG = {
   supabaseUrl: '',
   supabaseKey: '',
+  // Address of the hmrc function (supabase/functions/hmrc), e.g. https://xxxx.supabase.co/functions/v1/hmrc
+  // Turns on Tax & accounts → Send to HMRC. Needs online backup (Supabase) set up too.
+  hmrcUrl: '',
+  // Where "Send feedback" emails go when online backup isn't set up
+  supportEmail: '',
 
   // Free trial and subscription (see src/billing.js and PAID-APP-PLAN.md).
   // While enabled is false the app is completely free for everyone.

@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client'
 import './styles.css'
 import './redesign.css'
 import './redesign2.css'
-import { initCloud, cloudEnabled, useStatus, keepStorage } from './store'
+import { initCloud, useStatus, keepStorage } from './store'
 import { useRoute } from './router'
 import Home, { FinishedJobs } from './pages/Home'
 import JobInfo, { JobTodos } from './pages/Job'
@@ -11,7 +11,7 @@ import Materials, { Folder } from './pages/Materials'
 import Money from './pages/Money'
 import Schedule from './pages/Schedule'
 import Invoices, { InvoiceEdit } from './pages/Invoices'
-import Settings, { SignIn, applyDisplay } from './pages/Settings'
+import Settings, { applyDisplay } from './pages/Settings'
 import Extras from './pages/Extras'
 import Photos from './pages/Photos'
 import Snags from './pages/Snags'
@@ -24,7 +24,7 @@ import Help from './pages/Help'
 import Accounts from './pages/Accounts'
 import Share from './pages/Share'
 import VoiceButton from './Voice'
-import { Logo, UndoBar } from './ui'
+import { UndoBar } from './ui'
 import { startReminders } from './reminders'
 import AlarmPopup from './AlarmPopup'
 import { useBilling } from './billing'
@@ -42,15 +42,6 @@ function App() {
   if (!st.ready) return null
   // Trial over and not subscribed: only the subscribe page, Settings (backup, exports) and Help stay open
   if (!bill.access.ok && !['settings', 'help'].includes(r[0])) return <Paywall ended />
-  if (cloudEnabled && !st.signedIn && r[0] !== 'settings') {
-    return (
-      <div className="page welcome">
-        <Logo big />
-        <p className="muted">Jobs, materials, money and invoices in one place.</p>
-        <div className="card"><SignIn /></div>
-      </div>
-    )
-  }
   let page, jobId = null
   if (r[0] === 'job' && r[1]) {
     jobId = r[1]

@@ -2,8 +2,11 @@
 // - The figures HMRC asks for in each Making Tax Digital quarterly update, worked out from the app's payments
 // - Files to import into Xero or QuickBooks (both HMRC-recognised, so they can send the updates to HMRC)
 // - Straight links to HMRC, Xero and QuickBooks
-import { useState } from 'react'
-import { TopBar, Icon } from '../ui'
+import { useEffect, useState } from 'react'
+import { TopBar, Icon, Sheet } from '../ui'
+import { put, useList, useStatus } from '../store'
+import { nav } from '../router'
+import { hmrcEnabled, hmrcStart, hmrcStatus, hmrcUnlink, hmrcCall, hmrcTaxYear, cumulativeBody } from '../hmrc'
 import { money, shortDate } from '../util'
 import { back } from '../router'
 import { useSettings } from './Settings'
@@ -74,6 +77,88 @@ function LinkRow({ l, sub, href }) {
   </a>
 }
 
+// Send each quarter's figures straight to HMRC (Making Tax Digital for Income Tax)
+function HmrcCard({ items }) {
+  const st = useStatus()
+  const s = useSettings()
+  const sent = useList('hmrcsub', null, (a, b) => b.data.at.localeCompare(a.data.at))
+  const [linked, setLinked] = useState(null)
+  const [nino, setNino] = useState(s.nino || '')
+  const [biz, setBiz] = useState(null)
+  const [obs, setObs] = useState(null)
+  const [busy, setBusy] = useState('')
+  const [msg, setMsg] = useState(() => /hmrc=linked/.test(location.hash) ? 'Connected to HMRC.' : /hmrc=cancelled/.test(location.hash) ? 'HMRC sign-in was cancelled.' : '')
+  const [confirm, setConfirm] = useState(null)
+  const [ok, setOk] = useState(false)
+  useEffect(() => { if (st.signedIn) hmrcStatus().then(r => setLinked(r.linked)).catch(e => setMsg(e.message)) }, [st.signedIn])
+  if (!hmrcEnabled) return null
+  const run = async (what, fn) => { setBusy(what); setMsg(''); try { await fn() } catch (e) { setMsg(e.message); if (e.relink) setLinked(false) } setBusy('') }
+  const load = () => run('load', async () => {
+    put('settings', { nino: nino.replace(/\s/g, '').toUpperCase() }, { id: 'settings' })
+    const b = await hmrcCall('businesses', { nino })
+    const se = (b.data?.listOfBusinesses || []).filter(x => x.typeOfBusiness === 'self-employment')
+    if (!se.length) throw new Error("HMRC hasn't got a self-employed business for you under Making Tax Digital. Sign up first (link below).")
+    const one = se[0]; setBiz(one)
+    const o = await hmrcCall('obligations', { nino, businessId: one.businessId })
+    const list = (o.data?.obligations || []).flatMap(x => x.obligationDetails || []).sort((a, b) => a.periodEndDate.localeCompare(b.periodEndDate))
+    setObs(list)
+  })
+  const figures = ob => {
+    // Start of the tax year the quarter ends in (tax years run 6 April to 5 April)
+    const e = ob.periodEndDate, from = `${e.slice(5) >= '04-06' ? e.slice(0, 4) : +e.slice(0, 4) - 1}-04-06`
+    const its = items.filter(it => it.date >= from && it.date <= ob.periodEndDate)
+    return { from, to: ob.periodEndDate, s: sums(its) }
+  }
+  const submit = () => run('send', async () => {
+    const { from, to, s: f } = figures(confirm)
+    const taxYear = hmrcTaxYear(from)
+    const r = await hmrcCall('submit', { nino, businessId: biz.businessId, taxYear, body: cumulativeBody(from, to, f) })
+    put('hmrcsub', { at: new Date().toISOString(), taxYear, from, to, figures: f, ref: r.correlationId || '' })
+    setConfirm(null); setOk(false)
+    setMsg(`Sent to HMRC. Reference ${r.correlationId || 'saved'}.`)
+    setObs(list => list.map(x => x === confirm ? { ...x, status: 'fulfilled', receivedDate: new Date().toISOString().slice(0, 10) } : x))
+  })
+  return (
+    <section className="card">
+      <div className="card-head"><h2>Send to HMRC</h2></div>
+      {!st.signedIn ? <>
+        <p className="small muted" style={{ marginTop: 0 }}>Send your quarterly figures straight to HMRC from the app. First, sign in to Online backup.</p>
+        <button className="btn primary wide" onClick={() => nav('/settings')}>Go to Online backup</button>
+      </> : linked === null ? <p className="small muted">Checking your HMRC connection…</p>
+      : !linked ? <>
+        <p className="small muted" style={{ marginTop: 0 }}>Connect once with your Government Gateway login. After that you can send each quarter's figures in two taps.</p>
+        <button className="btn primary wide" disabled={!!busy} onClick={() => run('link', hmrcStart)}>Connect to HMRC</button>
+      </> : <>
+        <label className="field"><span>National Insurance number</span><input id="hmrc-nino" value={nino} onChange={e => setNino(e.target.value)} placeholder="QQ 12 34 56 C" autoCapitalize="characters" /></label>
+        {!obs && <button className="btn primary wide" disabled={!!busy || !nino.trim()} onClick={load}>{busy === 'load' ? 'Asking HMRC…' : 'Show my quarters'}</button>}
+        {obs && <>
+          {biz?.tradingName && <p className="small muted">{biz.tradingName}</p>}
+          {obs.length === 0 && <p className="small">Nothing due right now.</p>}
+          {obs.map(ob => (
+            <div key={ob.periodEndDate} className="kv">
+              <span>{shortDate(ob.periodStartDate)} to {shortDate(ob.periodEndDate)}<br /><span className="small muted">{ob.status?.toLowerCase() === 'fulfilled' ? `Sent ${ob.receivedDate ? shortDate(ob.receivedDate) : ''}` : `Due ${shortDate(ob.dueDate)}`}</span></span>
+              {ob.status?.toLowerCase() === 'fulfilled' ? <b className="pos">Done</b> : <button className="btn orange small" onClick={() => setConfirm(ob)}>Send</button>}
+            </div>
+          ))}
+        </>}
+        <button className="btn ghost small" disabled={!!busy} onClick={() => run('unlink', async () => { await hmrcUnlink(); setLinked(false); setObs(null) })}>Disconnect from HMRC</button>
+      </>}
+      {msg && <p className="small" style={{ marginBottom: 0 }}>{msg}</p>}
+      {sent.length > 0 && <details className="acc-qrow"><summary><span className="small">Sent before ({sent.length})</span></summary>
+        {sent.map(r => <div key={r.id} className="kv"><span className="small">{shortDate(r.data.from)} to {shortDate(r.data.to)}<br /><span className="muted">Sent {shortDate(r.data.at.slice(0, 10))}{r.data.ref ? ` · ref ${r.data.ref}` : ''}</span></span><b>{money(r.data.figures.turnover)}</b></div>)}
+      </details>}
+      <Sheet open={!!confirm} onClose={() => setConfirm(null)} title="Check before sending">
+        {confirm && (() => { const { from, to, s: f } = figures(confirm); return <>
+          <p className="small muted" style={{ marginTop: 0 }}>HMRC wants your totals from the start of the tax year ({shortDate(from)}) to {shortDate(to)}.</p>
+          {HEADINGS.map(h => <div key={h.k} className="kv"><span>{h.l}</span><b>{money(f[h.k])}</b></div>)}
+          <label className="toggle-row" style={{ gap: 10 }}><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} /><span className="small">I confirm these figures are correct and complete to the best of my knowledge.</span></label>
+          <button className="btn primary wide" disabled={!ok || !!busy} onClick={submit}>{busy === 'send' ? 'Sending…' : 'Send to HMRC'}</button>
+        </> })()}
+      </Sheet>
+    </section>
+  )
+}
+
 export default function Accounts() {
   const { owners } = useSettings()
   const [yr, setYr] = useState(taxYear())
@@ -99,7 +184,7 @@ export default function Accounts() {
 
         <section className="card">
           <div className="card-head"><h2>Making Tax Digital</h2></div>
-          <p className="small muted" style={{ marginTop: 0 }}>Each quarter, HMRC wants your money in and your costs under these headings. Here they are, worked out from your payments. Send them through Xero or QuickBooks (below), or give them to your accountant.</p>
+          <p className="small muted" style={{ marginTop: 0 }}>Each quarter, HMRC wants your money in and your costs under these headings. Here they are, worked out from your payments. Send them to HMRC from the app, through Xero or QuickBooks, or give them to your accountant.</p>
           <div className="acc-q">
             {qs.map(q => {
               const s = sums(inYear.filter(it => it.date >= q.from && it.date <= q.to))
@@ -115,6 +200,8 @@ export default function Accounts() {
           <div className="kv"><span><b>Profit</b></span><b>{money(ytd.turnover - HEADINGS.slice(1).reduce((t, h) => t + ytd[h.k], 0))}</b></div>
           <p className="small muted" style={{ marginBottom: 0 }}>Money you pay yourself isn't a business cost, so it isn't in these figures. Check them with your accountant if you're not sure.</p>
         </section>
+
+        <HmrcCard items={items} />
 
         <section className="card">
           <div className="card-head"><h2>Xero</h2></div>
