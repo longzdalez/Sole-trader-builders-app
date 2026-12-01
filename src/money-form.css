@@ -1,0 +1,91 @@
+/* The £ form: "What for?" choices as big tappable rows */
+.qm-what-list { display: grid; gap: 8px; margin-bottom: 12px; }
+.qm-what { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; width: 100%; text-align: left; padding: 12px 14px; border: 0; border-radius: 16px; color: var(--ink);
+  background: linear-gradient(180deg, #fff, #f6faf8); box-shadow: inset 0 1px 0 #fff, 0 0 0 1.5px #dbe9e0, 0 2px 0 #dbe9e0; transition: transform .15s var(--spring, ease), box-shadow .15s; }
+.qm-what:active { transform: translateY(1px); }
+.qm-what b { font-size: 15.5px; font-weight: 900; grid-column: 1; }
+.qm-what span { font-size: 12.5px; color: var(--muted); font-weight: 700; grid-column: 1; }
+.qm-what svg { grid-column: 2; grid-row: 1 / span 2; color: var(--muted); }
+.qm-what.on, .qm-what.chosen { background: linear-gradient(180deg, #fff6ec, #ffe9d4); box-shadow: inset 0 1px 0 #fff, 0 0 0 2px #ff8a2b, 0 2px 0 #f0b17a; }
+.qm-what.in.on, .qm-what.in.chosen { background: linear-gradient(180deg, #effbf4, #dcf5e7); box-shadow: inset 0 1px 0 #fff, 0 0 0 2px #19a463, 0 2px 0 #9fd9b8; }
+.qm-what.chosen { margin-bottom: 12px; }
+.qm-who-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; padding: 10px 12px; border-radius: 16px; background: linear-gradient(180deg, #f3f8f5, #fbfdfc); box-shadow: inset 0 2px 3px rgba(14, 74, 51, .06); }
+.qm-who-row > span { font-weight: 900; font-size: 15px; }
+.qm-jobs-link { display: block; margin: 0 0 12px; }
+.qm-actions.edit { grid-template-columns: 1fr 1.6fr; }
+/* Money centre: catching up on payments from before the app */
+.mc-catch-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.mc-catch-btns .btn { min-height: 48px; font-size: 14.5px; }
+.mc-catch-tot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.mc-catch-tot > div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--g100, #e7f8ee); font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.mc-catch-tot b { font-size: 15px; color: var(--ink); }
+.mc-catch-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font: inherit; color: inherit; }
+.mc-catch-row .text { flex: 1; min-width: 0; display: grid; }
+.mc-catch-row .text b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qm-seg3 { grid-template-columns: 1fr 1fr 1.4fr; }
+/* Money centre: headline card and the lists */
+.mc-hero .mc-big { font-size: 21px; font-weight: 900; margin: 2px 0 12px; letter-spacing: -.01em; }
+.mc-hero-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.mc-hero-btns .btn { min-height: 50px; }
+.mc-how { margin-top: 12px; }
+.mc-how summary { cursor: pointer; font-weight: 800; color: var(--g700, #128a55); font-size: 14px; padding: 6px 0; }
+.mc-how .mc-people { margin-top: 8px; }
+.mc-more summary { cursor: pointer; list-style: none; }
+.mc-more summary h2 { display: inline; }
+.ml-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.ml-tile { display: grid; gap: 3px; text-align: left; padding: 14px; border: 0; border-radius: 20px; color: var(--ink); font: inherit;
+  background: linear-gradient(180deg, #fff, #f8fcfa); box-shadow: var(--lift, 0 2px 8px rgba(0,0,0,.08)); transition: transform .2s var(--spring, ease); }
+.ml-tile:active { transform: scale(.96); }
+.ml-tile.in { grid-column: 1 / -1; background: linear-gradient(180deg, #f2fcf6, #e2f7ea); }
+.ml-tile.warn { grid-column: 1 / -1; background: linear-gradient(180deg, #fff6ec, #ffe9d4); }
+.ml-tile-t { font-weight: 900; font-size: 15px; }
+.ml-tile b { font-size: 20px; font-weight: 900; letter-spacing: -.01em; }
+.ml-tile-s { font-size: 12px; font-weight: 700; color: var(--muted); }
+.ml-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; padding: 12px 14px; border-radius: 18px; background: linear-gradient(180deg, #f3f8f5, #fbfdfc); box-shadow: inset 0 2px 3px rgba(14, 74, 51, .06); }
+.ml-head > div { display: grid; }
+.ml-head span { font-size: 13px; font-weight: 800; color: var(--muted); }
+.ml-head b { font-size: 24px; font-weight: 900; }
+.ml-list { display: grid; }
+.ml-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font: inherit; color: inherit; }
+.ml-row:active { background: #f2faf5; }
+.ml-row.locked { opacity: .7; }
+.ml-date { font-size: 12.5px; font-weight: 800; color: var(--muted); width: 46px; flex-shrink: 0; }
+.ml-text { flex: 1; min-width: 0; display: grid; }
+.ml-text b { font-weight: 800; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-text span { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.ml-amt { font-weight: 900; white-space: nowrap; }
+/* Owed between you: quick notes of who owes who, counted once ticked */
+.iou-card .card-head .btn { min-height: 38px; }
+.iou-tots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+.iou-tots > div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 16px; background: linear-gradient(180deg, #fff6ec, #ffead6); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(255, 138, 43, .18); }
+.iou-tots > div:last-child { background: linear-gradient(180deg, #f2fcf6, #dff5e8); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(18, 138, 85, .16); }
+.iou-tots span { font-size: 12.5px; font-weight: 800; color: var(--muted); }
+.iou-tots b { font-size: 20px; font-weight: 900; }
+.iou-net { margin: 6px 2px 4px; font-weight: 900; font-size: 15px; }
+.iou-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.iou-row.done { opacity: .65; }
+.iou-text { flex: 1; min-width: 0; display: grid; text-align: left; border: 0; background: none; padding: 0; font: inherit; color: inherit; }
+.iou-text b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iou-text span { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.iou-amt { font-weight: 900; white-space: nowrap; }
+/* Payments: every payment newest first, with a button for each list */
+.pay-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.pay-btn { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 0; border-radius: 16px; font: inherit; color: var(--ink);
+  background: linear-gradient(180deg, #fff, #f6faf8); box-shadow: inset 0 1px 0 #fff, 0 0 0 1.5px #dbe9e0, 0 2px 0 #dbe9e0; transition: transform .15s var(--spring, ease); }
+.pay-btn:active { transform: translateY(1px); }
+.pay-btn span { font-size: 13px; font-weight: 800; line-height: 1.2; }
+.pay-btn b { font-size: 15.5px; font-weight: 900; }
+.pay-btn.on { background: linear-gradient(180deg, #effbf4, #dcf5e7); box-shadow: inset 0 1px 0 #fff, 0 0 0 2px #19a463, 0 2px 0 #9fd9b8; }
+.pay-btn.bal { grid-column: 1 / -1; background: linear-gradient(180deg, #fff6ec, #ffe9d4); box-shadow: inset 0 1px 0 #fff, 0 0 0 1.5px #ffd2a8, 0 2px 0 #f0b17a; }
+.pay-btn.bal.on { box-shadow: inset 0 1px 0 #fff, 0 0 0 2px #ff8a2b, 0 2px 0 #f0b17a; }
+.pay-btn.warn { grid-column: 1 / -1; background: linear-gradient(180deg, #fff6ec, #ffe9d4); }
+.pay-bal .mc-big { font-size: 19px; font-weight: 900; margin: 4px 0 12px; }
+.pay-bal .mc-people { margin-bottom: 10px; }
+.ml-row.done { opacity: .6; }
+/* Still owed on jobs: job worth less paid invoices */
+.owed-jobs { display: grid; gap: 2px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; background: linear-gradient(180deg, #f2fcf6, #dff5e8); }
+.owed-jobs .card-head { margin-bottom: 0; }
+.owed-jobs .card-head svg { color: var(--g700, #128a55); }
+.owed-jobs-total { font-size: 26px; font-weight: 900; color: var(--g700, #128a55); letter-spacing: -.01em; }
+.owed-jobs.coming .owed-jobs-total { color: var(--orange-ink, #b35a14); }
+.owed-jobs.coming .card-head svg { color: var(--orange-ink, #b35a14); }

@@ -1,0 +1,43 @@
+/* Money plan: splitting money as it comes in, and what's due out each week */
+.mp-card .card-head .btn { min-height: 38px; }
+.mp-sub { text-align: center; margin: -8px 0 10px; }
+.mp-fill { display: inline-flex; align-items: center; gap: 4px; margin: -4px 0 12px; }
+.mp-pot { margin: 4px 0 12px; padding: 12px; border-radius: 18px; background: linear-gradient(180deg, #f3f8f5, #fbfdfc); box-shadow: inset 0 2px 3px rgba(14, 74, 51, .06); }
+.mp-pot-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.mp-pot-head b { font-size: 15.5px; font-weight: 900; }
+.mp-pot-head span { font-weight: 900; }
+.mp-line { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.mp-line-top { display: flex; align-items: center; gap: 6px; }
+.mp-line-top .icon-btn { flex-shrink: 0; width: 36px; min-width: 36px; }
+.mp-line-top .mp-in { flex: 1 1 0; width: 0; min-width: 0; padding: 11px; border: 1.5px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }
+.mp-line-top .mp-amt { display: flex; align-items: center; gap: 2px; width: 104px; margin: 0; flex-shrink: 0; padding: 0 10px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; }
+.mp-line-top .mp-amt.wide { width: 150px; }
+.mp-due { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; font-weight: 800; color: var(--muted); }
+.mp-due input { flex: 1; min-width: 0; padding: 7px 8px; border: 1.5px solid var(--line); border-radius: 10px; font: inherit; font-size: 14px; background: #fff; }
+.mp-paid { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 7px 10px; border: 1.5px solid var(--line); border-radius: 99px; background: #fff; font: inherit; font-size: 13px; font-weight: 800; color: var(--muted); }
+.mp-paid.on { background: var(--g500, #19a463); border-color: var(--g500, #19a463); color: #fff; }
+.mp-pot > .mp-paid { margin-top: 8px; }
+.mp-split { margin: 8px 2px 0; font-weight: 800; color: var(--g700, #128a55); }
+.mp-left { display: flex; justify-content: space-between; align-items: center; margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; background: var(--g100, #e7f8ee); }
+.mp-left span { font-weight: 800; color: var(--g700, #128a55); }
+.mp-left b { font-size: 20px; font-weight: 900; }
+.mp-left.over { background: #ffe9e6; }
+.mp-left.over span, .mp-left.over b { color: var(--red, #d64030); }
+.mp-weeks { display: grid; gap: 10px; margin-bottom: 10px; }
+.mp-week { padding: 10px 12px; border-radius: 16px; background: linear-gradient(180deg, #fff6ec, #ffefe0); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(255, 138, 43, .16); }
+.mp-week-head { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.mp-week-head b { font-weight: 900; }
+.mp-week-head span { font-weight: 900; color: var(--orange-ink, #b35a14); }
+.mp-due-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid rgba(255, 138, 43, .15); }
+.mp-hold { margin: 0 2px 10px; font-weight: 800; font-size: 14px; color: var(--g700, #128a55); }
+.mp-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font: inherit; color: inherit; }
+.mp-row.done { opacity: .6; }
+/* BP Owed and Coming up split by whose job it is */
+.owed-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 8px; }
+.owed-split > div { display: grid; gap: 1px; padding: 9px 12px; border-radius: 14px; background: rgba(255, 255, 255, .75); box-shadow: inset 0 0 0 1px rgba(14, 74, 51, .08); }
+.owed-split > div.none { grid-column: 1 / -1; }
+.owed-split span { font-size: 12.5px; font-weight: 800; color: var(--muted); }
+.owed-split b { font-size: 19px; font-weight: 900; color: var(--g700, #128a55); }
+.owed-jobs.coming .owed-split b { color: var(--orange-ink, #b35a14); }
+.owed-split > div.none b { color: var(--ink); font-size: 16px; }
+.whose-seg { margin-bottom: 4px; }

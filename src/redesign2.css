@@ -1,0 +1,129 @@
+/* Home: reorder jobs, wrap long tool labels */
+.head-btns { display: flex; gap: 8px; align-items: center; }
+.reorder-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.reorder-row { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid #fff; border-radius: 20px; padding: 8px 8px 8px 10px; box-shadow: 0 0 0 1px rgba(47, 122, 87, .12), 0 6px 16px rgba(31, 77, 58, .08); }
+.reorder-row .text { flex: 1; min-width: 0; }
+.reorder-row .text b { display: block; font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reorder-row .text span { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.move-btn { width: 46px; height: 46px; border-radius: 15px; border: 0; background: var(--g100); color: var(--g700); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.move-btn:active { background: var(--g200); }
+.move-btn:disabled { opacity: .3; }
+.home-tools .btn { white-space: normal; line-height: 1.15; text-align: center; min-height: 52px; }
+
+/* Who pays (B/P), vehicle costs, job worth */
+.payer-toggle { display: inline-flex; gap: 4px; flex-shrink: 0; }
+.payer-toggle button { width: 30px; height: 30px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--muted); font-size: 13px; font-weight: 900; padding: 0; }
+.payer-toggle button.on { background: var(--g700); border-color: var(--g700); color: #fff; }
+.payer-toggle.big button { width: 44px; height: 44px; border-radius: 14px; font-size: 16px; }
+.payer-chip { width: 24px; height: 24px; border-radius: 8px; background: var(--g100); color: var(--g700); font-size: 12px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.quick { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.quick .q-ic { width: 54px; height: 54px; }
+.veh-list { display: flex; flex-direction: column; gap: 8px; }
+.veh-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 18px; background: #fff; }
+.veh-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; }
+.veh-amt { display: flex; align-items: center; gap: 4px; width: 96px; flex-shrink: 0; border: 1.5px solid var(--line); border-radius: 14px; padding: 0 10px; background: #f7fbf8; }
+.veh-amt span { font-weight: 800; color: var(--muted); }
+.veh-amt input { width: 100%; min-width: 0; border: 0; background: none; height: 44px; font-size: 16px; font-weight: 700; padding: 0; outline: none; }
+.worth-total { display: flex; justify-content: space-between; align-items: center; background: var(--orange-soft); border-radius: 16px; padding: 12px 14px; margin: 0 0 14px; box-shadow: 0 0 0 1px #ffe0c4; }
+.worth-total span { font-weight: 800; color: #8a4512; }
+.worth-total b { font-size: 19px; font-weight: 900; }
+.worth-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 12px; background: #f4f9f6; border-radius: 16px; padding: 10px 12px; }
+.worth-row span { display: block; font-size: 12px; font-weight: 800; color: #5d7067; }
+.worth-row b { display: block; font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.worth-row div:last-child b { color: var(--g700); }
+
+/* Finished jobs folder */
+.finished-folder { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin: 6px 0 14px; border-radius: 22px; border: 2px solid #fff; background: #fff3e8; color: inherit; text-align: left; box-shadow: 0 0 0 1px #ffd9b8, 0 8px 20px rgba(31, 77, 58, .08); }
+.finished-folder .ff-ic { width: 48px; height: 48px; border-radius: 16px; background: var(--orange); color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.finished-folder .ff-text { flex: 1; min-width: 0; }
+.finished-folder b { display: block; font-size: 16px; font-weight: 900; }
+.finished-folder small { display: block; font-size: 13px; font-weight: 700; color: #8a4512; }
+
+/* Money centre */
+.mc-card { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.mc-card .card-head svg { color: var(--orange); }
+.mc-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.mc-mini div { background: var(--g100); border-radius: 14px; padding: 8px 10px; }
+.mc-mini span { display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
+.mc-mini b { font-size: 15px; font-weight: 900; }
+.mc-line { font-weight: 800; font-size: 16px; color: var(--g900); margin: 6px 0 4px; }
+.mc-owed .mc-big { font-size: 19px; font-weight: 900; color: var(--g900); margin: 0 0 8px; }
+.mc-owed p.small { margin: 0 0 10px; }
+.mc-people { display: grid; gap: 10px; }
+.mc-person .kv span { font-size: 14px; }
+.mc-person .kv.grand.pos b { color: var(--g700); }
+.mc-person .kv.grand.neg b { color: var(--red); }
+.mc-filters { margin-bottom: 10px; }
+.mc-row .text { min-width: 0; }
+.mc-person .kv b { white-space: nowrap; }
+.mc-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 14px; }
+.mc-tabs button { font-size: 13px; padding-left: 2px; padding-right: 2px; white-space: nowrap; }
+.mc-against { margin: 0 0 4px; }
+.mc-in-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.mc-in-row:first-of-type { border-top: 0; }
+.mc-in-row.locked { opacity: .8; }
+.mc-in-top { display: flex; align-items: flex-start; gap: 10px; }
+.mc-in-top .text { flex: 1; min-width: 0; }
+.mc-in-top .pos { font-weight: 900; }
+.mc-in-who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; font-weight: 800; color: var(--muted); }
+.mc-in-who .payer-toggle + span { margin-left: 8px; }
+.mc-in-note { margin: 6px 0 0; color: var(--orange-ink, #b35a14); font-weight: 700; }
+.mc-flag { display: inline-block; margin: 6px 6px 0 0; }
+/* To-do reminders */
+.todo-bell { color: var(--muted); }
+.todo-bell.on { color: #fff; background: var(--orange); border-radius: 10px; }
+.todo-remind { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; font-size: 12px; font-weight: 800; color: var(--orange-ink, #b35a14); white-space: nowrap; }
+.start-grid { display: grid; grid-template-columns: minmax(0, 1fr) 104px 104px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.start-grid > b { font-size: 13px; text-align: center; color: var(--muted); }
+.start-grid .veh-amt { width: auto; }
+.start-label { font-size: 14px; font-weight: 800; line-height: 1.2; }
+.start-label small { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.payer-toggle.locked button { opacity: .55; }
+.mc-row.locked { opacity: .8; }
+.mc-norec { margin: 0 4px 0 0 !important; color: var(--orange-ink, #b35a14); font-size: 11px; font-weight: 800; background: var(--orange-soft); border-radius: 6px; padding: 1px 5px; margin-left: 4px; white-space: nowrap; }
+.who-grid { display: grid; gap: 10px; }
+.who-grid .btn { justify-content: flex-start; gap: 10px; }
+.who-grid .btn b { display: inline-flex; width: 30px; height: 30px; border-radius: 9px; background: rgba(255,255,255,.25); align-items: center; justify-content: center; }
+.month-pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.month-pick b { font-size: 17px; }
+.mc-late .icon-btn.wa { color: #fff; background: #25a35a; border-radius: 12px; width: 38px; height: 38px; flex-shrink: 0; }
+.mc-job .card-head b { font-size: 19px; font-weight: 900; }
+.mc-split { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; margin-top: 8px; }
+.mc-split .chip { margin-left: auto; }
+.mc-key { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; font-size: 12px; white-space: nowrap; }
+.mc-key i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.orange-ink { color: var(--orange-ink, #b35a14); }
+/* How to use the app */
+.help-link { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.help-link > span:nth-child(2) { flex: 1; }
+.help-link b { font-size: 17px; }
+.help-item { padding: 0; overflow: hidden; }
+.help-item summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 16px; font-weight: 800; font-size: 16px; cursor: pointer; }
+.help-item summary::-webkit-details-marker { display: none; }
+.help-item summary svg { margin-left: auto; color: var(--muted); transition: transform .2s; flex-shrink: 0; }
+.help-item[open] summary svg { transform: rotate(180deg); }
+.help-num { width: 28px; height: 28px; border-radius: 9px; background: var(--orange-soft); color: var(--orange-ink, #b35a14); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+.help-item ol { margin: 0; padding: 0 18px 16px 58px; }
+.help-item li { margin-bottom: 8px; line-height: 1.45; font-size: 15px; }
+
+/* Undo after a swipe-delete (3 seconds) */
+.undo-bar { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--g900, #1f4d3a); color: #fff; border-radius: 16px; padding: 12px 14px; font-weight: 700; box-shadow: 0 10px 24px rgba(0,0,0,.25); }
+.undo-bar button { border: 0; background: var(--orange); color: #fff; font-weight: 900; border-radius: 12px; padding: 8px 16px; }
+
+/* Home pages: swipe sideways between pages (page 1 is the top, then To-do, repeat payments, contacts, jobs) */
+.home-pager { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.home-pager::-webkit-scrollbar { display: none; }
+.home-page { flex: 0 0 100%; min-width: 100%; scroll-snap-align: start; overflow-y: auto; padding: 0 14px 90px; box-sizing: border-box; height: calc(100dvh - 190px); }
+.home-page .section-head { margin-top: 6px; }
+/* Materials £ broken into lines on the job value */
+.mat-lines-btn { display: grid; gap: 1px; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 14px; font: inherit; color: var(--ink); background: linear-gradient(180deg, #fff, #f6faf8); box-shadow: inset 0 1px 0 #fff, 0 0 0 1.5px #dbe9e0; }
+.mat-lines-btn b { font-size: 17px; font-weight: 900; }
+.mat-lines-btn small { font-size: 12px; font-weight: 700; color: var(--g700, #128a55); }
+.mat-lines-add { display: inline-flex; align-items: center; gap: 4px; margin: -4px 0 12px; }
+.ml-lines { display: grid; gap: 8px; margin-bottom: 12px; }
+.ml-line { display: flex; align-items: center; gap: 6px; }
+.ml-line .icon-btn { flex-shrink: 0; width: 36px; min-width: 36px; }
+.ml-line .ml-desc { flex: 1 1 0; width: 0; min-width: 0; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; }
+.ml-line .ml-amt-in { display: flex; align-items: center; gap: 2px; width: 100px; margin: 0; flex-shrink: 0; padding: 0 10px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; }
+.ml-amt-in span { font-weight: 800; color: var(--muted); }
+.ml-amt-in input { width: 100%; min-width: 0; padding: 12px 0; border: 0; outline: none; background: none; font: inherit; font-size: 16px; font-weight: 800; text-align: right; }

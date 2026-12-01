@@ -1,0 +1,454 @@
+// Money centre: every payment in and out across all jobs, car costs and repeat payments, with the running
+// totals of money in, money out, profit and what you've paid yourself. Sole trader: one person, no splitting.
+import { useEffect, useState } from 'react'
+import { jsPDF } from 'jspdf'
+import autoTable from 'jspdf-autotable'
+import { put, update, remove, useVersion, list } from '../store'
+import { Icon, Sheet, TopBar, confirmDelete } from '../ui'
+import { money, num, today, shortDate, niceDate, parseYmd, ymd, MONTHS } from '../util'
+import { nav, back } from '../router'
+import { useSettings } from './Settings'
+import { tc, tcRgb } from '../theme'
+import { brandName } from '../brand'
+import { invoiceTotals } from '../pdf'
+import { occurrences } from './CashFlow'
+import { isOverdue } from './Invoices'
+import { accountantCsv } from './Money'
+import { whatsApp, shareText, shareOrDownload } from '../files'
+import { allItems, tally, lockedUntil, isLocked, lockMsg, taxYear } from '../ledger'
+import { moveOpeningToPayments } from '../catchup'
+import { jobStatus } from '../jobs'
+import QuickMoney, { SavedToast } from '../QuickMoney'
+import { MoneyPlanCard } from '../MoneyPlan'
+
+const KIND = { income: 'Money in', expense: 'Money out', drawing: 'Paid yourself', transfer: 'Between your accounts' }
+const CAT = { materials: 'Materials', contractor: 'Subcontractor', wages: 'Wages', vehicle: 'Car', repeat: 'Repeat payment', other: 'Other', client: 'Client payment', transfer: 'Between your accounts' }
+const setS = patch => put('settings', patch, { id: 'settings' })
+const monthEnd = m => { const d = parseYmd(m + '-01'); d.setMonth(d.getMonth() + 1); d.setDate(0); return ymd(d) }
+const monthName = m => `${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}`
+const addMonths = (m, n) => { const d = parseYmd(m + '-01'); d.setMonth(d.getMonth() + n); return ymd(d).slice(0, 7) }
+const RECEIPT_OVER = 50
+const needsReceipt = it => it.src === 'money' && it.kind === 'expense' && it.amount > RECEIPT_OVER && !it.receipt && !['ulez', 'congestion'].includes(it.vtype)
+const sm = v => (v < -0.004 ? '−' : '') + money(Math.abs(v))
+
+function useCentre() {
+  useVersion()
+  const settings = useSettings()
+  const owners = settings.owners
+  useEffect(() => { moveOpeningToPayments(owners) }, [owners.join()])
+  const items = allItems(owners)
+  return { settings, owners, items, t: tally(items) }
+}
+
+// The box on the home page: the headline figures, tap to open the full money centre
+export function MoneyCentreCard() {
+  const { items, t } = useCentre()
+  const late = list('invoice', r => isOverdue(r.data)).length
+  const noRec = items.filter(needsReceipt).length
+  return (
+    <button className="card mc-card" onClick={() => nav('/money')}>
+      <div className="card-head"><h2>Money centre</h2><Icon name="right" size={20} /></div>
+      <div className="mc-mini">
+        <div><span>In</span><b className="pos">{money(t.moneyIn)}</b></div>
+        <div><span>Out</span><b className="neg">{money(t.moneyOut)}</b></div>
+        <div><span>Profit</span><b>{sm(t.profit)}</b></div>
+      </div>
+      <p className="mc-line">{t.moneyIn || t.moneyOut ? `You've paid yourself ${money(t.drew)} so far.` : 'Add some payments and your totals show here.'}</p>
+      {[late && `${late} invoice${late > 1 ? 's' : ''} overdue`, noRec && `${noRec} missing a receipt`].filter(Boolean).map(x => <span key={x} className="pill orange mc-flag">{x}</span>)}
+    </button>
+  )
+}
+
+// What's still due by the end of this month (invoices in, repeat payments and bills out), and where that leaves you
+function forecast(items) {
+  const t0 = today(), end = monthEnd(t0.slice(0, 7))
+  const extra = []
+  list('invoice', r => r.data.type === 'invoice' && r.data.status !== 'paid' && r.data.status !== 'draft' && (r.data.due || '') <= end)
+    .forEach(r => extra.push({ kind: 'income', amount: invoiceTotals(r.data).total, payer: '', job: r.job_id, date: r.data.due }))
+  list('genpay').forEach(r => {
+    const c = (r.data.created || '').slice(0, 10), from = ymd(new Date(Date.now() - 60 * 864e5))
+    occurrences(r, c > from ? c : from, end).filter(o => !o.paid).forEach(o => extra.push({ kind: r.data.dir === 'in' ? 'income' : 'expense', amount: num(r.data.amount), payer: r.data.payer || '', against: r.data.against || '', job: null, date: o.date }))
+  })
+  list('money', r => r.data.status === 'upcoming' && (r.data.date || '') <= end)
+    .forEach(r => extra.push({ kind: r.data.dir === 'in' ? 'income' : 'expense', amount: num(r.data.amount), payer: r.data.payer || '', against: r.data.against || '', job: r.job_id, date: r.data.date }))
+  return { end, count: extra.length, coming: extra.filter(x => x.kind === 'income').reduce((s, x) => s + x.amount, 0), going: extra.filter(x => x.kind === 'expense').reduce((s, x) => s + x.amount, 0), t: tally([...items, ...extra]) }
+}
+
+function LatePayers() {
+  const { business } = useSettings()
+  const late = list('invoice', r => isOverdue(r.data)).sort((a, b) => a.data.due.localeCompare(b.data.due))
+  if (!late.length) return null
+  const remind = r => {
+    const d = r.data, t = invoiceTotals(d)
+    const msg = `Hi${d.clientName ? ' ' + d.clientName.split(' ')[0] : ''}, just a friendly reminder that invoice ${d.number} for ${money(t.total)} was due on ${niceDate(d.due)}. ${business.bankName ? `Bank details: ${business.bankName}, sort code ${business.sortCode}, account ${business.accountNo}. ` : ''}Thanks, ${business.name || brandName()}`.trim()
+    d.clientPhone ? whatsApp(d.clientPhone, msg) : shareText(msg, 'Payment reminder')
+    update(r.id, { reminded: today() })
+  }
+  const jobs = Object.fromEntries(list('job').map(j => [j.id, j.data.name]))
+  return (
+    <section className="card mc-late">
+      <div className="card-head"><h2>Late payers</h2><span className="pill red">{money(late.reduce((s, r) => s + invoiceTotals(r.data).total, 0))}</span></div>
+      {late.map(r => {
+        const days = Math.round((parseYmd(today()) - parseYmd(r.data.due)) / 864e5)
+        return (
+          <div key={r.id} className="up-row">
+            <span className="text tap" onClick={() => nav(`/job/${r.job_id}/invoice/${r.id}`)}>{r.data.clientName || jobs[r.job_id] || 'Invoice'} · {r.data.number}
+              <br /><span className="small neg">{days} day{days === 1 ? '' : 's'} late{r.data.reminded ? ` · reminded ${shortDate(r.data.reminded)}` : ''}</span></span>
+            <span className="nowrap">{money(invoiceTotals(r.data).total)}</span>
+            <button className="icon-btn wa" aria-label="Send a reminder on WhatsApp" onClick={() => remind(r)}><Icon name="chat" size={20} /></button>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
+// One-page PDF for a month: totals for the month and the year so far, and every payment
+function monthPdf(m, owners, business) {
+  const all = allItems(owners), name = business.name || brandName()
+  const inMonth = all.filter(it => it.date.startsWith(m)).reverse()
+  const mt = tally(inMonth), ty = taxYear(monthEnd(m)), yt = tally(all.filter(it => it.date >= ty.from && it.date <= monthEnd(m)))
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  const green = tcRgb('#2f7a57'), M = 16
+  doc.setFillColor(...green); doc.rect(0, 0, 210, 26, 'F')
+  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(17)
+  doc.text(`${name}: money summary`, M, 12)
+  doc.setFontSize(11); doc.setFont('helvetica', 'normal'); doc.text(monthName(m), M, 20)
+  doc.setTextColor(30)
+  autoTable(doc, { startY: 32, headStyles: { fillColor: green }, styles: { fontSize: 11 }, columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } },
+    head: [['', monthName(m), `Tax year ${ty.label} to date`]],
+    body: [['Money in', money(mt.moneyIn), money(yt.moneyIn)], ['Money out', money(mt.moneyOut), money(yt.moneyOut)], ['Profit', money(mt.profit), money(yt.profit)], ['Paid to yourself', money(mt.drew), money(yt.drew)]] })
+  autoTable(doc, { startY: doc.lastAutoTable.finalY + 10, headStyles: { fillColor: green }, styles: { fontSize: 9 },
+    head: [['Date', 'What', 'Job', 'Type', 'Amount']],
+    body: inMonth.length ? inMonth.map(it => [shortDate(it.date), it.desc || CAT[it.cat] || KIND[it.kind], it.jobName, it.kind === 'expense' ? CAT[it.cat] || 'Money out' : KIND[it.kind], (it.kind === 'income' ? '+' : it.kind === 'transfer' ? '' : '-') + money(it.amount)]) : [['', 'No payments this month', '', '', '']],
+    columnStyles: { 4: { halign: 'right' } } })
+  return new File([doc.output('blob')], `${name} money ${monthName(m)}.pdf`, { type: 'application/pdf' })
+}
+
+function MonthTools({ owners, business }) {
+  const [m, setM] = useState(addMonths(today().slice(0, 7), -1))
+  const lock = lockedUntil()
+  const send = async () => { const f = monthPdf(m, owners, business); await shareOrDownload(f, `Money summary for ${monthName(m)}`) }
+  return (
+    <section className="card">
+      <div className="card-head"><h2>Monthly summary</h2></div>
+      <div className="month-pick">
+        <button className="icon-btn" aria-label="Previous month" onClick={() => setM(addMonths(m, -1))}><Icon name="left" size={20} /></button>
+        <b>{monthName(m)}</b>
+        <button className="icon-btn" aria-label="Next month" disabled={m >= today().slice(0, 7)} onClick={() => setM(addMonths(m, 1))}><Icon name="right" size={20} /></button>
+      </div>
+      <button className="btn primary wide" onClick={send}><Icon name="share" size={18} /> Send {monthName(m)} summary (PDF)</button>
+      <p className="small muted">A one-page PDF of the month's money in and out. Handy for your accountant.</p>
+      <h3 className="sub-h">Lock finished months</h3>
+      {lock ? <p className="small">Everything up to <b>{niceDate(lock)}</b> is locked, so it can't be changed by accident.</p>
+        : <p className="small muted">Once a month's done, lock it so those payments don't get changed by mistake.</p>}
+      <div className="two">
+        <button className="btn orange" onClick={() => { const e = monthEnd(m); if (confirm(`Lock every payment up to ${niceDate(e)}?`)) setS({ lockedUntil: e }) }}><Icon name="shield" size={18} /> Lock to end of {MONTHS[+m.slice(5) - 1].slice(0, 3)}</button>
+        {lock && <button className="btn ghost" onClick={() => { if (confirm('Unlock all months? Payments in them can then be changed again.')) setS({ lockedUntil: '' }) }}>Unlock</button>}
+      </div>
+    </section>
+  )
+}
+
+// ---------- Owed: still owed on jobs ----------
+
+// What clients still owe: each job's worth, less the invoices on it that are ticked as paid.
+// Owed to you is jobs on site or finished; Coming up is jobs booked in but not started. Jobs still being quoted aren't in either.
+export function jobsOwed(statuses) {
+  const paid = {}, unpaid = {}
+  list('invoice', r => r.data.type === 'invoice' && r.data.status !== 'draft').forEach(r => {
+    const t = invoiceTotals(r.data).total, m = r.data.status === 'paid' ? paid : unpaid
+    m[r.job_id] = (m[r.job_id] || 0) + t
+  })
+  // A job with no value put in still counts what's been invoiced and not paid, and invoices for more than the
+  // job value (extras, say) count in full
+  const rows = list('job', j => (num(j.data.value) > 0 || unpaid[j.id] > 0) && statuses.includes(jobStatus(j.data))).map(j => {
+    const value = num(j.data.value), inv = paid[j.id] || 0, open = unpaid[j.id] || 0
+    const owed = Math.round(Math.max(value - inv, open) * 100) / 100
+    return { j, worth: value || inv + open, noValue: !value, inv, owed }
+  }).filter(x => x.owed > 0.004).sort((a, b) => b.owed - a.owed)
+  return { rows, total: rows.reduce((s, x) => s + x.owed, 0) }
+}
+
+const OWED_KINDS = {
+  owed: { title: 'Owed to you', statuses: ['onsite', 'finished'], cls: '', empty: 'Jobs on site or finished show here, with what\'s still to be paid', note: 'Jobs on site or finished: each job\'s worth, less the invoices ticked as paid. A job with no value put in counts its unpaid invoices.', none: 'Nothing owed on jobs that are on site or finished.' },
+  coming: { title: 'Coming up', statuses: ['booked'], cls: ' coming', empty: 'Jobs booked in but not on site yet show here', note: 'Jobs booked in but not on site yet: each job\'s worth, less any invoices already ticked as paid.', none: 'No booked jobs waiting to start.' },
+}
+
+function JobsOwedCard({ kind }) {
+  const k = OWED_KINDS[kind]
+  const [open, setOpen] = useState(false)
+  const { rows, total } = jobsOwed(k.statuses)
+  const Split = () => <div className="owed-split"><div><span>{kind === 'owed' ? 'Still to be paid' : 'Booked in'}</span><b>{money(total)}</b></div></div>
+  return <>
+    <button className={'card owed-jobs' + k.cls} onClick={() => setOpen(true)}>
+      <div className="card-head"><h2>{k.title}</h2><Icon name="right" size={20} /></div>
+      <Split />
+      <span className="small muted">{rows.length ? `${rows.length} job${rows.length === 1 ? '' : 's'} · tap to see each one` : k.empty}</span>
+    </button>
+    {open && <Sheet open onClose={() => setOpen(false)} title={k.title} full>
+      <div className="ml-head"><div><span>Total {k.title}</span><b>{money(total)}</b></div></div>
+      <p className="small muted" style={{ marginTop: -4 }}>{k.note} Tap a job to open its invoices.</p>
+      {rows.length === 0 && <p className="muted small">{k.none}</p>}
+      <div className="ml-list">{rows.map(({ j, worth, noValue, inv, owed }) => (
+        <button key={j.id} className="ml-row" onClick={() => { setOpen(false); nav(`/job/${j.id}/invoices`) }}>
+          <span className="ml-text"><b>{j.data.name || 'Job'}</b><span>{[j.data.client, kind === 'coming' && j.data.start ? `Starts ${shortDate(j.data.start)}` : '', noValue ? `No job value set, invoiced ${money(worth)}` : `Worth ${money(worth)}`, inv ? `${money(inv)} paid` : 'Nothing paid yet'].filter(Boolean).join(' · ')}</span></span>
+          <span className={'ml-amt' + (kind === 'owed' ? ' pos' : '')}>{money(owed)}</span>
+        </button>
+      ))}</div>
+    </Sheet>}
+  </>
+}
+
+// ---------- Overview: totals and the lists ----------
+
+// Every payment in one list, newest first, with buttons to show just one kind
+function paymentViews(items) {
+  const spent = cats => items.filter(it => it.kind === 'expense' && cats.includes(it.cat))
+  const views = [
+    { k: 'all', title: 'All payments', rows: items, add: {} },
+    { k: 'in', title: 'Money in', rows: items.filter(it => it.kind === 'income'), add: { data: { dir: 'in' } } },
+    { k: 'mat', title: 'Materials', rows: spent(['materials']), add: { data: { dir: 'out', cat: 'materials' } } },
+    { k: 'sub', title: 'Subcontractors', rows: spent(['contractor']), add: { data: { dir: 'out', cat: 'contractor' } } },
+    { k: 'car', title: 'Vehicle', rows: spent(['vehicle']), add: { data: { dir: 'out', cat: 'vehicle' } } },
+    { k: 'other', title: 'Other costs', rows: items.filter(it => it.kind === 'expense' && !['materials', 'contractor', 'vehicle'].includes(it.cat)), add: { data: { dir: 'out', cat: 'other' } } },
+    { k: 'me', title: 'Paid to yourself', rows: items.filter(it => it.kind === 'drawing') },
+  ]
+  return views.map(v => ({ ...v, total: (v.rows || []).reduce((s, it) => s + it.amount, 0) }))
+}
+
+// One line: date, what it was, and the amount
+function ListRow({ it, onOpen }) {
+  const what = it.kind === 'income' ? (it.from ? `From ${it.from}` : 'Money in') : it.kind === 'drawing' ? 'Paid to yourself' : it.kind === 'transfer' ? 'Between your accounts' : CAT[it.cat] || 'Money out'
+  const sign = it.kind === 'income' ? '+' : it.kind === 'expense' || it.kind === 'drawing' ? '−' : ''
+  const title = it.desc || what
+  return (
+    <button className={'ml-row' + (isLocked(it.date) ? ' locked' : '')} onClick={() => onOpen(it)}>
+      <span className="ml-date">{shortDate(it.date)}</span>
+      <span className="ml-text"><b>{title}</b><span>{[title === what ? '' : what, it.jobName].filter(Boolean).join(' · ')}{needsReceipt(it) ? ' · no receipt' : ''}</span></span>
+      <span className={'ml-amt ' + (it.kind === 'income' ? 'pos' : it.kind === 'expense' ? 'neg' : '')}>{sign}{money(it.amount)}</span>
+    </button>
+  )
+}
+
+function PaymentsCard({ items, setQm, onOpen }) {
+  const [sel, setSel] = useState('all')
+  const [shown, setShown] = useState(40)
+  const views = paymentViews(items)
+  const v = views.find(x => x.k === sel) || views[0]
+  const pick = k => { setSel(k === sel ? 'all' : k); setShown(40) }
+  return (
+    <section className="card pay-card">
+      <div className="card-head"><h2>Payments</h2>{sel !== 'all' && <button className="link-btn" onClick={() => pick('all')}>Show all</button>}</div>
+      <div className="pay-btns">
+        {views.filter(x => x.k !== 'all').map(x => (
+          <button key={x.k} className={'pay-btn' + (sel === x.k ? ' on' : '')} onClick={() => pick(x.k)}>
+            <span>{x.title}</span><b>{money(x.total)}</b>
+          </button>
+        ))}
+      </div>
+      <div className="ml-head">
+        <div><span>{v.k === 'all' ? 'Newest first' : v.title}</span><b>{v.k === 'all' ? `${v.rows.length} payment${v.rows.length === 1 ? '' : 's'}` : money(v.total)}</b></div>
+        {v.add && <button className="btn primary" onClick={() => setQm(v.add)}><Icon name="plus" size={18} /> Add</button>}
+      </div>
+      {v.k === 'me' && <p className="small muted" style={{ marginTop: -4 }}>Money you've taken for yourself, added as a wage to yourself on a job's Money page. It isn't a business cost.</p>}
+      {v.rows.length === 0 && <p className="muted small">Nothing here yet.</p>}
+      <div className="ml-list">{v.rows.slice(0, shown).map(it => <ListRow key={it.key} it={it} onOpen={onOpen} />)}</div>
+      {v.rows.length > shown && <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => setShown(s => s + 100)}>Show more ({v.rows.length - shown} left)</button>}
+      {v.rows.length > 0 && <p className="small muted" style={{ marginBottom: 0 }}>Tap any line to change the amount, date, what it was for or the job, or to delete it.</p>}
+    </section>
+  )
+}
+
+function Overview({ items, t, owners, settings, setQm, onOpen }) {
+  const f = forecast(items)
+  return <>
+    <section className="card mc-owed mc-hero">
+      <p className="mc-big">{t.moneyIn || t.moneyOut ? `Profit so far: ${sm(t.profit)}` : 'Add some payments and your totals show here.'}</p>
+      <div className="mc-mini">
+        <div><span>In</span><b className="pos">{money(t.moneyIn)}</b></div>
+        <div><span>Out</span><b className="neg">{money(t.moneyOut)}</b></div>
+        <div><span>Profit</span><b>{sm(t.profit)}</b></div>
+      </div>
+      {t.drew > 0 && <p className="small" style={{ margin: '8px 0 0' }}>Paid to yourself: <b>{money(t.drew)}</b> · left in the business: <b>{sm(t.left)}</b></p>}
+      <div className="mc-hero-btns">
+        <button className="btn primary" onClick={() => setQm({})}><Icon name="plus" size={20} /> Add money</button>
+      </div>
+      <details className="mc-how">
+        <summary>How it's worked out</summary>
+        <p className="small muted" style={{ margin: 0 }}>Profit is all the money in, minus all the money out (materials, subcontractors, vehicle, repeat payments and anything else). Money you pay yourself isn't a cost, so it's shown on its own.</p>
+      </details>
+    </section>
+
+    <JobsOwedCard kind="owed" />
+    <JobsOwedCard kind="coming" />
+    <MoneyPlanCard />
+
+    <PaymentsCard items={items} setQm={setQm} onOpen={onOpen} />
+    <p className="small muted" style={{ margin: '0 4px 14px' }}>Catching up on older payments? Tap a button, then Add, and pick the date it was paid.</p>
+
+    <LatePayers />
+
+    <section className="card">
+      <div className="card-head"><h2>Spending by type</h2></div>
+      <SpendChart items={items} />
+    </section>
+
+    {f.count > 0 && <details className="card mc-more">
+      <summary><h2>By the end of {MONTHS[+f.end.slice(5, 7) - 1]}</h2></summary>
+      <div className="kv"><span>Still to come in</span><b className="pos">+{money(f.coming)}</b></div>
+      <div className="kv"><span>Still to go out</span><b className="neg">−{money(f.going)}</b></div>
+      <div className="kv"><span>Profit then</span><b>{sm(f.t.profit)}</b></div>
+    </details>}
+
+    <MonthTools owners={owners} business={settings.business} />
+  </>
+}
+
+// ---------- Jobs tab ----------
+
+function JobsTab({ items, owners }) {
+  const jobs = list('job').map(j => {
+    const its = items.filter(it => it.job === j.id && (it.kind === 'income' || it.kind === 'expense'))
+    const inn = its.filter(it => it.kind === 'income').reduce((s, it) => s + it.amount, 0)
+    const out = its.filter(it => it.kind === 'expense').reduce((s, it) => s + it.amount, 0)
+    return { j, inn, out, profit: inn - out, n: its.length, worth: num(j.data.value) }
+  }).filter(x => x.n || x.worth).sort((a, b) => b.profit - a.profit)
+  const general = items.filter(it => !it.job && (it.kind === 'income' || it.kind === 'expense')).reduce((s, it) => s + (it.kind === 'income' ? it.amount : -it.amount), 0)
+  return <>
+    <p className="small muted" style={{ margin: '0 4px 12px' }}>Best paying jobs first.</p>
+    {jobs.length === 0 && <p className="muted small">No job payments yet.</p>}
+    {jobs.map(({ j, inn, out, profit, worth }) => (
+      <section key={j.id} className="card mc-job">
+        <div className="card-head"><h2 className="tap" onClick={() => nav(`/job/${j.id}/money`)}>{j.data.name}</h2><b className={profit >= 0 ? 'pos' : 'neg'}>{sm(profit)}</b></div>
+        <div className="mc-mini">
+          <div><span>In</span><b className="pos">{money(inn)}</b></div>
+          <div><span>Out</span><b className="neg">{money(out)}</b></div>
+          <div><span>Margin</span><b>{inn ? Math.round(profit / inn * 100) + '%' : '–'}</b></div>
+        </div>
+        {worth > 0 && <div className="small muted">Job worth {money(worth)} · {money(inn)} paid so far</div>}
+      </section>
+    ))}
+    {general !== 0 && <section className="card"><div className="kv"><span>Not for one job (car, repeat payments…)</span><b className={general >= 0 ? 'pos' : 'neg'}>{sm(general)}</b></div></section>}
+  </>
+}
+
+// ---------- Tax tab ----------
+
+function TaxTab({ items, owners, settings }) {
+  const [yr, setYr] = useState(taxYear())
+  const pct = settings.taxPct ?? 25
+  const its = items.filter(it => it.date >= yr.from && it.date <= yr.to)
+  const t = tally(its)
+  const vatPaid = its.filter(it => it.kind === 'expense').reduce((s, it) => s + (it.vat || 0), 0)
+  const vatCharged = list('invoice', r => r.data.type === 'invoice' && r.data.status === 'paid' && (r.data.date || '') >= yr.from && (r.data.date || '') <= yr.to).reduce((s, r) => s + invoiceTotals(r.data).vat, 0)
+  const cis = its.reduce((s, it) => s + (it.cis || 0), 0)
+  const prev = () => setYr(taxYear(`${+yr.from.slice(0, 4) - 1}-06-01`)), next = () => setYr(taxYear(`${+yr.from.slice(0, 4) + 1}-06-01`))
+  const csv = async () => { const { file, count } = accountantCsv(yr.from, yr.to); if (!count) return alert('No payments in this tax year yet.'); await shareOrDownload(file, `Accounts ${yr.label}`) }
+  return <>
+    <div className="month-pick">
+      <button className="icon-btn" aria-label="Previous tax year" onClick={prev}><Icon name="left" size={20} /></button>
+      <b>Tax year {yr.label}</b>
+      <button className="icon-btn" aria-label="Next tax year" disabled={yr.to >= taxYear().to} onClick={next}><Icon name="right" size={20} /></button>
+    </div>
+    <p className="small muted" style={{ margin: '-6px 4px 12px', textAlign: 'center' }}>{niceDate(yr.from)} to {niceDate(yr.to)}</p>
+
+    <section className="card">
+      <div className="card-head"><h2>Tax pot</h2></div>
+      <p className="small muted" style={{ marginTop: 0 }}>Roughly what to keep back for your tax bill, from this year's profit.</p>
+      <div className="chips" style={{ marginBottom: 10 }}>{[20, 25, 30, 35].map(p => <button key={p} className={'chip' + (pct === p ? ' on' : '')} onClick={() => setS({ taxPct: p })}>{p}%</button>)}</div>
+      <div className="kv"><span>This year's profit<br /><span className="small muted">so far</span></span><b className="orange-ink">Keep back {money(Math.max(0, t.profit) * pct / 100)}</b></div>
+      <p className="small muted" style={{ marginBottom: 0 }}>This is only a rough guide. Your accountant will work out the real figure.</p>
+    </section>
+
+    <section className="card">
+      <div className="card-head"><h2>VAT</h2></div>
+      <div className="kv"><span>VAT on paid invoices</span><b>{money(vatCharged)}</b></div>
+      <div className="kv"><span>VAT you've paid on receipts</span><b>{money(vatPaid)}</b></div>
+      <div className="kv grand"><span>{vatCharged - vatPaid >= 0 ? 'Roughly owed to HMRC' : 'Roughly owed back'}</span><b>{money(Math.abs(vatCharged - vatPaid))}</b></div>
+      <p className="small muted" style={{ marginBottom: 0 }}>Only matters if you're VAT registered, and only counts receipts where the VAT was filled in.</p>
+    </section>
+
+    <section className="card">
+      <div className="card-head"><h2>CIS</h2></div>
+      <div className="kv"><span>Taken off subcontractors' pay</span><b>{money(cis)}</b></div>
+      <p className="small muted" style={{ marginBottom: 0 }}>This has to be paid to HMRC by the 22nd of the following month.</p>
+    </section>
+
+    <button className="btn orange wide big" onClick={csv}><Icon name="download" size={20} /> Spreadsheet for the accountant</button>
+    <p className="small muted" style={{ textAlign: 'center' }}>Every payment for {yr.label}, plus a summary of the year.</p>
+  </>
+}
+
+// ---------- Payments tab ----------
+
+const GROUPS = [
+  { k: 'materials', l: 'Materials', c: '#2f7a57' },
+  { k: 'contractor', l: 'Subcontractors', c: '#7cc4a0' },
+  { k: 'vehicle', l: 'Car', c: '#ff8a3d' },
+  { k: 'repeat', l: 'Repeat', c: '#f6c28b' },
+  { k: 'other', l: 'Other', c: '#b7c9bf' },
+]
+const groupOf = it => GROUPS.find(g => g.k === it.cat)?.k || 'other'
+
+function SpendChart({ items }) {
+  const [tip, setTip] = useState(null)
+  const cur = today().slice(0, 7)
+  const months = Array.from({ length: 6 }, (_, i) => addMonths(cur, i - 5))
+  const data = months.map(m => { const row = Object.fromEntries(GROUPS.map(g => [g.k, 0])); items.filter(it => it.kind === 'expense' && it.date.startsWith(m)).forEach(it => { row[groupOf(it)] += it.amount }); return { m, row, total: Object.values(row).reduce((s, v) => s + v, 0) } })
+  const hi = Math.max(1, ...data.map(d => d.total))
+  if (data.every(d => !d.total)) return <p className="muted small">Spending shows here once you've some money out.</p>
+  const W = 340, H = 170, P = { l: 8, r: 8, t: 10, b: 24 }, bw = (W - P.l - P.r) / 6
+  const sel = tip != null ? data[tip] : null
+  return <>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Spending by type, last 6 months">
+      {data.map((d, i) => {
+        let y = H - P.b
+        const x = P.l + i * bw + bw * 0.18, w = bw * 0.64
+        return <g key={d.m} onClick={() => setTip(tip === i ? null : i)} opacity={tip == null || tip === i ? 1 : 0.45}>
+          {GROUPS.map(g => { const h = d.row[g.k] / hi * (H - P.t - P.b); y -= h; return h > 0 ? <rect key={g.k} x={x} y={y} width={w} height={Math.max(h - 1.5, 0.5)} rx="3" fill={tc(g.c)} /> : null })}
+          <rect x={P.l + i * bw} y={P.t} width={bw} height={H - P.t - P.b} fill="transparent" />
+          <text x={x + w / 2} y={H - 8} textAnchor="middle" fontSize="11" fill={tc('#6a7d73')}>{MONTHS[+d.m.slice(5) - 1].slice(0, 3)}</text>
+        </g>
+      })}
+    </svg>
+    <div className="chart-tip">{sel
+      ? <><b>{monthName(sel.m)}: {money(sel.total)}</b><br />{GROUPS.filter(g => sel.row[g.k]).map(g => <span key={g.k} className="mc-key"><i style={{ background: tc(g.c) }} />{g.l} {money(sel.row[g.k])}</span>)}</>
+      : <>{GROUPS.map(g => <span key={g.k} className="mc-key"><i style={{ background: tc(g.c) }} />{g.l}</span>)}<br /><span className="muted">Tap a month for the amounts.</span></>}</div>
+  </>
+}
+
+export default function MoneyCentre() {
+  const { settings, owners, items, t } = useCentre()
+  const [tab, setTab] = useState('home')
+  const [qm, setQm] = useState(null)
+  const [saved, setSaved] = useState(null)
+  // Open a payment: job payments open their job, repeat payments the cash flow page, everything else the £ form
+  const onOpen = it => {
+    if (it.src === 'genpay') return nav('/cashflow')
+    if (it.src !== 'money') return it.job ? nav(`/job/${it.job}/money`) : undefined
+    if (isLocked(it.date)) return alert(lockMsg(it.date))
+    const r = list('money').find(x => x.id === it.id)
+    if (!r) return
+    // The £ form handles these; anything else on a job (wages, CIS details) opens in the job's own money page
+    const fits = r.data.dir === 'in' || ['transfer', 'materials', 'contractor', 'vehicle', 'other'].includes(r.data.cat)
+    if (r.job_id && (!fits || num(r.data.cisRate))) return nav(`/job/${r.job_id}/money`)
+    setQm({ id: r.id, data: r.data, job_id: r.job_id })
+  }
+  return (
+    <div className="page">
+      <TopBar title="Money centre" sub="All your money in one place" onBack={() => back('/')} />
+      <main className="content">
+        <div className="seg mc-tabs">
+          {[['home', 'Money'], ['jobs', 'Jobs'], ['tax', 'Tax']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); window.scrollTo(0, 0) }}>{l}</button>)}
+        </div>
+        {tab === 'home' && <Overview items={items} t={t} owners={owners} settings={settings} setQm={setQm} onOpen={onOpen} />}
+        {tab === 'jobs' && <JobsTab items={items} owners={owners} />}
+        {tab === 'tax' && <TaxTab items={items} owners={owners} settings={settings} />}
+      </main>
+      {qm && <QuickMoney key={qm.id || JSON.stringify(qm.data || {})} start={qm} onClose={() => setQm(null)} onSaved={setSaved} />}
+      <SavedToast saved={saved} onDone={() => setSaved(null)} />
+    </div>
+  )
+}
+
