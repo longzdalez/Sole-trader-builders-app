@@ -203,6 +203,9 @@ export default function Settings() {
             <Field label="Sort code" value={b.sortCode} onChange={v => setB({ sortCode: v })} inputMode="numeric" />
             <Field label="Account number" value={b.accountNo} onChange={v => setB({ accountNo: v })} inputMode="numeric" />
           </div>
+          <h3 className="sub-h">Card payments</h3>
+          <Field label="Your payment link" value={b.payLink} placeholder="e.g. buy.stripe.com/... or paypal.me/yourname" onChange={v => setB({ payLink: v })} inputMode="url" />
+          <p className="small muted" style={{ marginTop: -4 }}>Paste a payment link from Stripe, SumUp, Square or PayPal. It goes on every invoice as a <b>Pay by card</b> button, and in the messages you send clients. A PayPal.me link fills in the amount for them.</p>
           <Field label="Payment terms / notes on every invoice" value={b.terms} onChange={v => setB({ terms: v })} multiline placeholder="e.g. Payment due within 14 days. Thank you for your business." />
         </section>
 

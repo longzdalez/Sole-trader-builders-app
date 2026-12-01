@@ -1,3 +1,4 @@
+import { payUrl } from './payments'
 import { brandName, initials } from './brand'
 import { tc, tcRgb } from './theme'
 import { jsPDF } from 'jspdf'
@@ -124,6 +125,18 @@ export function buildPdf(inv, business) {
       columnStyles: { 0: { cellWidth: 36 }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 28 }, 3: { cellWidth: 46 } },
     })
     y = doc.lastAutoTable.finalY + 6
+  }
+
+  // ---- Pay by card: the owner's payment link, if set in Settings
+  const card = !quote && payUrl(b, t.total)
+  if (card) {
+    if (y > FOOT - 16) { doc.addPage(); y = M }
+    doc.setFillColor(...ORANGE); doc.roundedRect(M, y, 34, 8, 2, 2, 'F')
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(255)
+    doc.textWithLink('Pay by card', M + 17, y + 5.4, { url: card, align: 'center' })
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GREEN)
+    doc.textWithLink(card.length > 80 ? card.slice(0, 77) + '...' : card, M + 38, y + 5.4, { url: card })
+    y += 14
   }
 
   // ---- Notes

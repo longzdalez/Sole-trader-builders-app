@@ -21,6 +21,7 @@ import Search from './pages/Search'
 import CashFlowPage from './pages/CashFlow'
 import MoneyCentre from './pages/MoneyCentre'
 import Help from './pages/Help'
+import Accounts from './pages/Accounts'
 import Share from './pages/Share'
 import VoiceButton from './Voice'
 import { Logo, UndoBar } from './ui'
@@ -69,6 +70,7 @@ function App() {
   else if (r[0] === 'cashflow') page = <CashFlowPage />
   else if (r[0] === 'money') page = <MoneyCentre />
   else if (r[0] === 'help') page = <Help />
+  else if (r[0] === 'accounts') page = <Accounts />
   else if (r[0] === 'finished') page = <FinishedJobs />
   else page = <Home />
   return <>

@@ -356,6 +356,7 @@ function TaxTab({ items, owners, settings }) {
     <section className="card">
       <div className="card-head"><h2>Tax pot</h2></div>
       <p className="small muted" style={{ marginTop: 0 }}>Roughly what to keep back for your tax bill, from this year's profit.</p>
+      <button className="btn ghost wide" style={{ margin: '0 0 10px' }} onClick={() => nav('/accounts')}>Making Tax Digital, Xero and QuickBooks <Icon name="right" size={16} /></button>
       <div className="chips" style={{ marginBottom: 10 }}>{[20, 25, 30, 35].map(p => <button key={p} className={'chip' + (pct === p ? ' on' : '')} onClick={() => setS({ taxPct: p })}>{p}%</button>)}</div>
       <div className="kv"><span>This year's profit<br /><span className="small muted">so far</span></span><b className="orange-ink">Keep back {money(Math.max(0, t.profit) * pct / 100)}</b></div>
       <p className="small muted" style={{ marginBottom: 0 }}>This is only a rough guide. Your accountant will work out the real figure.</p>

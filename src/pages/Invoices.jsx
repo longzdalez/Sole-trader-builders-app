@@ -1,3 +1,4 @@
+import { payUrl } from '../payments'
 import { useEffect, useState } from 'react'
 import { put, update, remove, useRecord, useList, list } from '../store'
 import { Icon, Field, Empty, confirmDelete, Sheet } from '../ui'
@@ -156,7 +157,7 @@ export function InvoiceEdit({ id, iid }) {
     try {
       const file = pdfFile(inv, settings.business)
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: file.name, text: `${label} ${d.number} from ${settings.business.name || 'us'}: ${money(t.total)}` })
+        await navigator.share({ files: [file], title: file.name, text: `${label} ${d.number} from ${settings.business.name || 'us'}: ${money(t.total)}${d.type !== 'quote' && payUrl(settings.business, t.total) ? `. Pay by card: ${payUrl(settings.business, t.total)}` : ''}` })
         if (d.status === 'draft') set({ status: 'sent' })
       } else {
         download(file)
@@ -181,7 +182,7 @@ export function InvoiceEdit({ id, iid }) {
       {isOverdue(d) && <div className="notice" style={{ marginBottom: 14 }}>
         <b>Overdue by {Math.round((new Date(today()) - new Date(d.due)) / 864e5)} days.</b> Send the client a friendly reminder:
         <button className="btn orange wide" style={{ marginTop: 10 }} onClick={() => {
-          const msg = `Hi${d.clientName ? ' ' + d.clientName.split(' ')[0] : ''}, just a friendly reminder that ${label.toLowerCase()} ${d.number} for ${money(t.total)} was due on ${niceDate(d.due)}. ${settings.business.bankName ? `Bank details: ${settings.business.bankName}, sort code ${settings.business.sortCode}, account ${settings.business.accountNo}. ` : ''}Thanks, ${settings.business.name || ''}`.trim()
+          const msg = `Hi${d.clientName ? ' ' + d.clientName.split(' ')[0] : ''}, just a friendly reminder that ${label.toLowerCase()} ${d.number} for ${money(t.total)} was due on ${niceDate(d.due)}. ${settings.business.bankName ? `Bank details: ${settings.business.bankName}, sort code ${settings.business.sortCode}, account ${settings.business.accountNo}. ` : ''}${payUrl(settings.business, t.total) ? `Or pay by card: ${payUrl(settings.business, t.total)} ` : ''}Thanks, ${settings.business.name || ''}`.trim()
           d.clientPhone ? whatsApp(d.clientPhone, msg) : shareText(msg, 'Payment reminder')
           set({ reminded: today() })
         }}><Icon name="chat" size={18} /> Send reminder on WhatsApp</button>

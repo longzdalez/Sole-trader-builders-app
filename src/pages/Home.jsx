@@ -331,6 +331,11 @@ export default function Home() {
           <button onClick={() => setPage(1)}><span className="q-ic white"><Icon name="check" size={24} /></span>To-do</button>
           <button onClick={() => setJobList(true)} aria-label="Job list"><span className="q-ic green"><Icon name="folder" size={24} /></span>Jobs</button>
         </div>
+        <button className="card help-link acc-entry" onClick={() => nav('/accounts')}>
+          <span className="q-ic orange"><Icon name="invoice" size={22} /></span>
+          <span><b>Tax & accounts</b><br /><span className="small muted">HMRC, Making Tax Digital, Xero, QuickBooks</span></span>
+          <Icon name="right" size={20} />
+        </button>
         <div className="home-today"><TodayCard /></div>
         <BackupReminder />
         </section>
