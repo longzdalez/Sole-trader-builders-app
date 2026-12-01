@@ -50,7 +50,7 @@ function inBP(x, y) {
 }
 
 // view: [left, top, width] of the square of logo units to draw; tile: true = rounded tile with see-through corners
-function render(size, [vx, vy, vw], tile) {
+export function render(size, [vx, vy, vw], tile) {
   const S = 4, px = new Uint8Array(size * size * 4), k = vw / size
   // background gradient runs corner to corner across the tile (or the whole square)
   const [gx, gy, gw] = tile ? [2, 2, 44] : [vx, vy, vw]

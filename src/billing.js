@@ -6,13 +6,15 @@
 //   (backup, accountant spreadsheet) stays open, so nobody is ever locked out of their own records.
 // - Payment goes through Google Play billing, using the Digital Goods API that Chrome gives the
 //   Android app (a Trusted Web Activity with playBilling switched on in android/twa-manifest.json).
-// - On the website (not the Play app) there is no way to pay, so the paywall links to Google Play.
+// - On iPhone (the Capacitor app in ios/), payment goes through Apple, using RevenueCat to handle receipts.
+// - On the website (not the Play or iPhone app) there is no way to pay, so the paywall links to Google Play.
 //
 // Settings live in public/config.js under APP_CONFIG.billing. While `enabled` is false the app
 // is completely free, so this code can go live before the Play products exist.
 import { useEffect, useSyncExternalStore } from 'react'
 
-const cfg = { enabled: false, trialDays: 30, products: [], verifyUrl: '', playUrl: '', ...(window.APP_CONFIG?.billing || {}) }
+const cfg = { enabled: false, trialDays: 30, products: [], verifyUrl: '', playUrl: '', revenuecatAppleKey: '', entitlement: 'pro', ...(window.APP_CONFIG?.billing || {}) }
+export const isIos = () => !!(window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform() === 'ios')
 const PLAY = 'https://play.google.com/billing'
 const DAY = 864e5
 const LS_TRIAL = 'st_trial_start'
@@ -55,7 +57,7 @@ export function access(s = state, now = Date.now()) {
 export function useBilling() {
   const s = useSyncExternalStore(subscribe, () => state)
   useEffect(() => { if (billingEnabled && !s.checked) refresh() }, [s.checked])
-  return { ...s, access: access(s), buy, refresh, manage }
+  return { ...s, access: access(s), buy, refresh, restore, manage, store: isIos() ? 'Apple' : 'Google Play' }
 }
 
 let svc = null
@@ -75,9 +77,34 @@ async function verify(itemId, purchaseToken) {
   return r.json()
 }
 
-// Ask Google Play what this phone has bought, and load the prices to show
+// ---- iPhone: Apple in-app purchases through RevenueCat ----
+let rcReady = false, rcPackages = {}
+async function rc() {
+  const { Purchases } = await import('@revenuecat/purchases-capacitor')
+  if (!rcReady) { await Purchases.configure({ apiKey: cfg.revenuecatAppleKey }); rcReady = true }
+  return Purchases
+}
+function rcApply(info) {
+  const ent = info?.entitlements?.active?.[cfg.entitlement]
+  const sub = ent ? { active: true, item: ent.productIdentifier, expires: ent.expirationDate || null, checkedAt: Date.now() } : null
+  write(LS_SUB, sub)
+  return sub
+}
+async function refreshIos() {
+  try {
+    const P = await rc()
+    const [{ customerInfo }, offerings] = await Promise.all([P.getCustomerInfo(), P.getOfferings()])
+    const pkgs = offerings?.current?.availablePackages || []
+    rcPackages = Object.fromEntries(pkgs.map(p => [p.identifier, p]))
+    const products = pkgs.map(p => ({ itemId: p.identifier, title: p.product.title, price: { currency: p.product.currencyCode, value: String(p.product.price) }, subscriptionPeriod: p.product.subscriptionPeriod }))
+    set({ checked: true, canPay: true, products, sub: rcApply(customerInfo), error: '' })
+  } catch (e) { set({ checked: true, canPay: true, error: '' }); console.warn('billing refresh (iOS)', e) }
+}
+
+// Ask Google Play (or Apple) what this phone has bought, and load the prices to show
 export async function refresh() {
   if (!billingEnabled) return
+  if (isIos()) return refreshIos()
   const s = await service()
   if (!s) { set({ checked: true, canPay: false }); return }
   try {
@@ -106,6 +133,14 @@ export async function refresh() {
 export async function buy(itemId) {
   set({ busy: true, error: '' })
   try {
+    if (isIos()) {
+      const P = await rc()
+      const { customerInfo } = await P.purchasePackage({ aPackage: rcPackages[itemId] })
+      const sub = rcApply(customerInfo)
+      if (!sub) throw new Error("Apple didn't confirm the payment. Try Restore.")
+      set({ sub, busy: false })
+      return true
+    }
     if (!(await service())) throw new Error('Payments only work in the app from Google Play.')
     const req = new PaymentRequest(
       [{ supportedMethods: PLAY, data: { sku: itemId } }],
@@ -121,14 +156,23 @@ export async function buy(itemId) {
     set({ sub, busy: false })
     return true
   } catch (e) {
-    const cancelled = e?.name === 'AbortError'
+    const cancelled = e?.name === 'AbortError' || e?.userCancelled || /cancel/i.test(e?.code || '')
     set({ busy: false, error: cancelled ? '' : (e?.message || 'Payment did not go through.') })
     return false
   }
 }
 
-// Google Play's own page for cancelling or changing the plan
+// "Already paid?": ask the store again (Apple needs an explicit restore)
+export async function restore() {
+  if (!isIos()) return refresh()
+  set({ busy: true, error: '' })
+  try { const P = await rc(); const { customerInfo } = await P.restorePurchases(); set({ sub: rcApply(customerInfo), busy: false }) }
+  catch (e) { set({ busy: false, error: e?.message || 'Could not restore.' }) }
+}
+
+// The store's own page for cancelling or changing the plan
 export function manage() {
+  if (isIos()) { window.open('https://apps.apple.com/account/subscriptions', '_blank'); return }
   const pkg = cfg.packageId || 'io.github.longzdalez.soletraderbuilders'
   const sku = state.sub?.item ? `&sku=${encodeURIComponent(state.sub.item)}` : ''
   window.open(`https://play.google.com/store/account/subscriptions?package=${pkg}${sku}`, '_blank')
@@ -138,6 +182,6 @@ export function manage() {
 export function priceLabel(d) {
   if (!d?.price) return ''
   const amt = new Intl.NumberFormat('en-GB', { style: 'currency', currency: d.price.currency }).format(Number(d.price.value))
-  const per = { P1W: 'a week', P1M: 'a month', P3M: 'every 3 months', P6M: 'every 6 months', P1Y: 'a year' }[d.subscriptionPeriod] || ''
+  const per = { P1W: 'a week', P1M: 'a month', P3M: 'every 3 months', P6M: 'every 6 months', P1Y: 'a year', P12M: 'a year' }[d.subscriptionPeriod] || ''
   return per ? `${amt} ${per}` : amt
 }

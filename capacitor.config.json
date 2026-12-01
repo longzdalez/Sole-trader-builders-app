@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.longzdalez.soletraders",
+  "appName": "Sole Traders",
+  "webDir": "dist",
+  "ios": { "contentInset": "never", "backgroundColor": "#F2F8F4" }
+}

@@ -33,10 +33,18 @@ Free trial: 30 days, no card needed, run by the app itself (so it also works bef
 5. Set up the **play-verify** function (steps at the top of `supabase/functions/play-verify/index.ts`) and put its address in `billing.verifyUrl`.
 6. Set `billing.enabled: true` in `public/config.js` and push. The website and the Play app both update.
 
-## Still to do (next changes)
+## Added after (1 Dec 2026, second PR)
 
-1. **Making Tax Digital filing.** The app already works out quarterly figures. To let people send them to HMRC from the app, it needs to be recognised MTD software: register as an HMRC developer, build the OAuth sign-in and the Income Tax (MTD) API calls on a small server, and pass HMRC's testing. This is the strongest selling point from April 2027, when sole traders earning over £30,000 must use MTD software.
-2. **iPhone version.** The Google Play wrapper only works on Android, so an iPhone app needs its own native wrapper (for example Capacitor) using Apple's in-app purchases.
-3. **Sign-in and cloud backup** (Supabase is already in the code) so a subscription and data can move to a new phone. Today the trial and data live on one phone, and a new phone restores from a backup file.
-4. **Store listing**: screenshots, a short video, and a page on the website.
-5. **First 20 users**: local trade Facebook groups and merchants, with a feedback button in the app.
+- **Send to HMRC** (Tax & accounts): connect with Government Gateway, then send each quarter's Making Tax Digital update. Server: `supabase/functions/hmrc`. Needs HMRC developer registration and approval before real use.
+- **Online backup**: optional sign-in, each person only sees their own data (`supabase/setup.sql`).
+- **Send feedback** in Settings.
+- **Google Play listing** text and screenshots in `store-listing/`.
+- **iPhone app**: Capacitor project in `ios/`, payments through Apple via RevenueCat. Needs a Mac (or a cloud Mac) and an Apple developer account to send to the App Store.
+
+The owner's step-by-step guide for everything that can't be done in code is `LAUNCH-GUIDE.md`.
+
+## Still to do later
+
+1. **End-of-year tax return (final declaration)** from the app. Quarterly updates are done; the yearly declaration is a separate set of HMRC APIs.
+2. **Voice on iPhone**: check the mic works inside the iPhone app. If not, add a native speech plugin.
+3. **Account deletion button** in the app (today it's by email).

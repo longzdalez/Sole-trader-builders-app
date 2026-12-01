@@ -20,6 +20,9 @@ window.APP_CONFIG = {
     playUrl: 'https://play.google.com/store/apps/details?id=io.github.longzdalez.soletraderbuilders',
     // Optional: address of the play-verify function (supabase/functions/play-verify) that checks
     // purchases with Google and acknowledges them. Leave empty to trust the phone's own purchase list.
-    verifyUrl: ''
+    verifyUrl: '',
+    // iPhone: RevenueCat's public Apple API key (starts appl_) and the entitlement name set up in RevenueCat
+    revenuecatAppleKey: '',
+    entitlement: 'pro'
   }
 }

@@ -25,14 +25,14 @@ function Plans() {
     {products.length === 0 && <p className="small muted">Loading prices from Google Play…</p>}
     <div className="plan-list">
       {products.map(p => (
-        <button key={p.itemId} className={'btn wide ' + (p.subscriptionPeriod === 'P1Y' ? 'orange' : 'primary')} disabled={b.busy} onClick={() => b.buy(p.itemId)}>
+        <button key={p.itemId} className={'btn wide ' + (['P1Y', 'P12M'].includes(p.subscriptionPeriod) ? 'orange' : 'primary')} disabled={b.busy} onClick={() => b.buy(p.itemId)}>
           {p.title?.replace(/\s*\(.*\)$/, '') || 'Subscribe'} · {priceLabel(p)}
         </button>
       ))}
     </div>
-    <button className="btn ghost wide" disabled={b.busy} onClick={b.refresh}>Already paid? Restore</button>
+    <button className="btn ghost wide" disabled={b.busy} onClick={b.restore}>Already paid? Restore</button>
     {b.error && <p className="error">{b.error}</p>}
-    <p className="small muted" style={{ marginBottom: 0 }}>Cancel any time in Google Play. Your records always stay on your phone.</p>
+    <p className="small muted" style={{ marginBottom: 0 }}>Cancel any time in {b.store === 'Apple' ? 'your Apple ID settings' : 'Google Play'}. Your records always stay on your phone.</p>
   </>
 }
 
@@ -56,8 +56,8 @@ export function Paywall({ ended }) {
           <section className="card"><Plans /></section>
         </>}
         {a.why === 'subscribed' && <section className="card">
-          <p className="small" style={{ marginTop: 0 }}>{a.sub?.expires ? `Renews or ends on ${niceDate(a.sub.expires.slice(0, 10))}.` : 'Renews automatically through Google Play.'}</p>
-          <button className="btn ghost wide" onClick={b.manage}>Manage in Google Play</button>
+          <p className="small" style={{ marginTop: 0 }}>{a.sub?.expires ? `Renews or ends on ${niceDate(a.sub.expires.slice(0, 10))}.` : `Renews automatically through ${b.store}.`}</p>
+          <button className="btn ghost wide" onClick={b.manage}>Manage in {b.store === 'Apple' ? 'Apple settings' : 'Google Play'}</button>
         </section>}
         {ended && <section className="card">
           <div className="card-head"><h2>Your records</h2></div>
@@ -78,7 +78,7 @@ export function SubscriptionCard() {
     <button className="card help-link" onClick={() => nav('/subscribe')}>
       <span className="q-ic green"><Icon name="money" size={24} /></span>
       <span><b>Subscription</b><br /><span className="small muted">
-        {a.why === 'subscribed' ? 'Subscribed through Google Play' : a.why === 'trial' ? `Free trial: ${a.left} ${a.left === 1 ? 'day' : 'days'} left` : 'Trial ended. Tap to subscribe'}
+        {a.why === 'subscribed' ? `Subscribed through ${b.store}` : a.why === 'trial' ? `Free trial: ${a.left} ${a.left === 1 ? 'day' : 'days'} left` : 'Trial ended. Tap to subscribe'}
       </span></span>
       <Icon name="right" size={20} />
     </button>

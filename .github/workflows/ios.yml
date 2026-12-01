@@ -1,0 +1,23 @@
+# Checks that the iPhone app (Capacitor, in ios/) still builds. It doesn't sign or upload anything;
+# see IPHONE-SETUP.md for sending it to the App Store.
+name: Check iPhone build
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', 'src/**', 'capacitor.config.json', 'package.json', '.github/workflows/ios.yml']
+  workflow_dispatch:
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run ios
+      - name: Build for the simulator (unsigned)
+        run: |
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -20
