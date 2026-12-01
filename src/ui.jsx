@@ -27,6 +27,7 @@ const PATHS = {
   trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14',
   check: 'M5 12l5 5L20 7',
   close: 'M18 6L6 18M6 6l12 12',
+  help: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01',
   share: 'M4 12v8h16v-8M12 3v13M7 8l5-5 5 5',
   download: 'M12 3v13M7 11l5 5 5-5M4 21h16',
   left: 'M15 18l-6-6 6-6',

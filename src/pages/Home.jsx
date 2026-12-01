@@ -231,11 +231,36 @@ function JobRow({ job, onLong }) {
 }
 
 // Everything that needs attention across every job
+// Getting started: "Make the app yours" (name, colours) and "How to use the app". Each has a Done button to close it;
+// once either is closed, a small ? button at the top of the home page brings them both back. Saved on this phone.
+const SETUP_KEY = 'st_setup_done'
+const readSetup = () => { try { return JSON.parse(localStorage.getItem(SETUP_KEY) || '{}') || {} } catch { return {} } }
+function GettingStarted({ done, onDone }) {
+  const cards = [
+    { k: 'yours', icon: 'settings', title: 'Make the app yours', text: 'Your business name, your name and your colours', to: '/settings' },
+    { k: 'help', icon: 'help', title: 'How to use the app', text: 'Simple steps for everything', to: '/help' },
+  ].filter(c => !done[c.k])
+  if (!cards.length) return null
+  return <div className="gs-cards">{cards.map(c => (
+    <div key={c.k} className="card gs-card">
+      <button className="help-link" onClick={() => nav(c.to)}>
+        <span className="q-ic green"><Icon name={c.icon} size={22} /></span>
+        <span><b>{c.title}</b><br /><span className="small muted">{c.text}</span></span>
+      </button>
+      <button className="gs-done" onClick={() => onDone(c.k)} aria-label={`Done with ${c.title}: hide it`}><Icon name="check" size={15} stroke={3} /> Done</button>
+    </div>
+  ))}</div>
+}
+
 export default function Home() {
   const jobs = useList('job', r => r.data.status !== 'finished', sortJobs)
   const allJobs = useList('job')
   const finished = allJobs.filter(j => j.data.status === 'finished')
   const [page, setPage] = useState(0)
+  // The two getting-started cards, closed with their Done buttons and brought back with the ? button at the top
+  const [setupDone, setSetupDone] = useState(readSetup)
+  const markDone = k => { const v = { ...setupDone, [k]: true }; setSetupDone(v); try { localStorage.setItem(SETUP_KEY, JSON.stringify(v)) } catch { } }
+  const showSetup = () => { setSetupDone({}); try { localStorage.removeItem(SETUP_KEY) } catch { }; setPage(0) }
   const barRef = useRef(null)
   useEffect(() => { barRef.current?.querySelector('.pb.on')?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' }) }, [page])
   // Whole-screen swipe: the page follows the finger, then settles on the next or previous tab
@@ -286,6 +311,7 @@ export default function Home() {
       <header className="home-hero">
         <div className="hh-top">
           <Logo />
+          {(setupDone.yours || setupDone.help) && <button className="hh-btn" onClick={showSetup} aria-label="Show Make the app yours and How to use the app again"><Icon name="help" size={21} /></button>}
           <button className="hh-btn" onClick={() => nav('/search')} aria-label="Search"><Icon name="search" size={20} /></button>
           <button className="hh-btn" onClick={() => nav('/settings')} aria-label="Settings">
             {cloudEnabled && <span className={'sync-dot ' + (st.signedIn && !st.error ? 'ok' : 'bad')} />}
@@ -296,11 +322,7 @@ export default function Home() {
       <div className="pview" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={() => { drag.current = null; setDx(0) }}>
       <div className="pview-track" ref={track} style={{ transform: `translateX(${-page * 100}%)` }}>
         <section className="pview-page">
-        {!(settings.business?.name || '').trim() && <button className="card help-link setup-card" onClick={() => nav('/settings')}>
-          <span className="q-ic green"><Icon name="settings" size={24} /></span>
-          <span><b>Make the app yours</b><br /><span className="small muted">Put in your business name and your name, and pick your colours</span></span>
-          <Icon name="right" size={20} />
-        </button>}
+        <GettingStarted done={setupDone} onDone={markDone} />
         <div className="quick">
           <button onClick={scan}><span className="q-ic orange"><Icon name="receipt" size={24} /></span>Scan receipt</button>
           <button onClick={() => setQm({})} aria-label="Add money in or out"><span className="q-ic green"><Icon name="money" size={24} /></span>£</button>

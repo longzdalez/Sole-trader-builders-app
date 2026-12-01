@@ -487,3 +487,12 @@ body { background: radial-gradient(120% 60% at 100% 0%, #fff1e4 0%, rgba(255, 24
 /* Long business names: shrink a little, then trail off rather than run under the buttons */
 .logo-name { overflow: hidden; text-overflow: ellipsis; }
 .home-hero .logo-name { font-size: clamp(17px, 5.4vw, 22px); }
+
+/* Getting started cards on the home page (Make the app yours, How to use the app) */
+.gs-cards { display: grid; gap: 10px; margin-bottom: 12px; }
+.gs-card { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 14px; margin: 0; }
+.gs-card .help-link { flex: 1; min-width: 0; background: none; border: 0; padding: 0; gap: 12px; }
+.gs-card .help-link b { font-size: 16px; }
+.gs-card .q-ic { width: 42px; height: 42px; flex-shrink: 0; }
+.gs-done { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--g700); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.gs-done:active { transform: scale(.95); }
