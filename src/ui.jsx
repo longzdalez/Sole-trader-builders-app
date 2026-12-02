@@ -332,7 +332,7 @@ export function Logo({ big }) {
         <text x="24" y="38" textAnchor="middle" fontFamily="Nunito, system-ui, sans-serif" fontWeight="900" fontSize={letters.length > 1 ? 15 : 17} fill={tc('#2f7a57')} letterSpacing="0.5">{letters}</text>
       </svg>
       <div className="logo-text">
-        <span className="logo-name">{first}{last && <> <b>{last}</b></>}</span>
+        <span className={'logo-name' + (name.length > 11 ? ' long' : '')}>{first}{last && <> <b>{last}</b></>}</span>
         {!big && <span className="logo-sub">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</span>}
         {big && <span className="logo-sub">Jobs, materials, money and invoices</span>}
       </div>
