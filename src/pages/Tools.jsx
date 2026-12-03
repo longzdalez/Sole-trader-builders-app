@@ -10,7 +10,7 @@ import { put, update, remove, useList, list, useRecord } from '../store'
 import { Icon, Sheet, TopBar, Empty, confirmDelete } from '../ui'
 import { nav, back } from '../router'
 import { money, num, today, shortDate } from '../util'
-import { AMOUNTS, amountText, calcsFor, searchUrl, perUnit, activeTrade } from '../trades'
+import { AMOUNTS, amountText, calcsFor, searchUrl, perUnit, activeTrade, P } from '../trades'
 import { useTrade } from '../useTrade'
 import { newInvoice } from './Invoices'
 
@@ -322,18 +322,33 @@ export function Estimate({ eid }) {
 }
 
 // ---------------- Calculators ----------------
+// One calculator. The job's sizes at the top; the rules of thumb under "Your figures", which you can change
+// to how you work (they're remembered on this phone, per calculator).
+const CALC_KEY = k => P + 'calc_' + k
 function Calc({ c, onAdd }) {
-  const [v, setV] = useState(() => Object.fromEntries(c.inputs.map(i => [i.k, i.def])))
-  const vals = Object.fromEntries(c.inputs.map(i => [i.k, typeof i.def === 'number' ? num(v[i.k]) : v[i.k]]))
+  const defs = Object.fromEntries(c.inputs.map(i => [i.k, i.def]))
+  const [v, setV] = useState(() => { try { return { ...defs, ...JSON.parse(localStorage.getItem(CALC_KEY(c.k)) || '{}') } } catch { return defs } })
+  const set = (k, val) => setV(x => { const n = { ...x, [k]: val }; try { localStorage.setItem(CALC_KEY(c.k), JSON.stringify(n)) } catch { } return n })
+  const vals = Object.fromEntries(c.inputs.map(i => [i.k, typeof i.def === 'number' && !i.options ? num(v[i.k]) : (i.options && typeof i.def === 'number' ? num(v[i.k]) : v[i.k])]))
   let rows = []
   try { rows = c.out(vals) } catch { rows = [] }
+  const main = c.inputs.filter(i => !i.adv), adv = c.inputs.filter(i => i.adv)
+  const changed = adv.filter(i => String(v[i.k] ?? '') !== String(i.def ?? ''))
+  const reset = () => { const n = { ...v }; adv.forEach(i => { n[i.k] = i.def }); setV(n); try { localStorage.setItem(CALC_KEY(c.k), JSON.stringify(n)) } catch { } }
+  const input = i => <label key={i.k} className="field"><span>{i.l}{i.unit ? ` (${i.unit})` : ''}</span>
+    {i.options ? <div className="pk-presets">{i.options.map(o => <button key={o} type="button" className={'chip' + (String(v[i.k]) === String(o) ? ' on' : '')} onClick={() => set(i.k, o)}>{o}</button>)}</div>
+      : <input inputMode="decimal" value={v[i.k] ?? ''} placeholder={i.def === '' ? 'Usual figure' : ''} onChange={e => set(i.k, e.target.value)} />}
+  </label>
   return <section className="card calc">
     <div className="card-head"><h2>{c.t}</h2></div>
     <p className="small muted" style={{ marginTop: 0 }}>{c.d}</p>
-    <div className="calc-inputs">{c.inputs.map(i => <label key={i.k} className="field"><span>{i.l}{i.unit ? ` (${i.unit})` : ''}</span>
-      {i.options ? <div className="pk-presets">{i.options.map(o => <button key={o} type="button" className={'chip' + (String(v[i.k]) === String(o) ? ' on' : '')} onClick={() => setV(x => ({ ...x, [i.k]: o }))}>{o}</button>)}</div>
-        : <input inputMode="decimal" value={v[i.k]} onChange={e => setV(x => ({ ...x, [i.k]: e.target.value }))} />}
-    </label>)}</div>
+    <div className="calc-inputs">{main.map(input)}</div>
+    {adv.length > 0 && <details className="calc-adv" open={changed.length > 0}>
+      <summary><Icon name="edit" size={16} /> Your figures{changed.length > 0 ? ` (${changed.length} changed)` : ''}</summary>
+      <p className="small muted" style={{ margin: '0 0 8px' }}>These start at the usual figures. Change them to how you work: the app remembers them.</p>
+      <div className="calc-inputs">{adv.map(input)}</div>
+      {changed.length > 0 && <button className="link-btn" onClick={reset}>Back to the usual figures</button>}
+    </details>}
     <div className="calc-out">{rows.map((r, n) => <div key={n} className={'calc-row' + (r.good === true ? ' good' : r.good === false ? ' bad' : '')}>
       {r.good !== undefined && <Icon name={r.good ? 'check' : 'info'} size={18} stroke={3} />}<span>{r.l}</span><b>{r.v}{r.unit ? ` ${r.unit}` : ''}</b>
       {r.add && onAdd && <button className="chip" onClick={() => onAdd(r.add)}><Icon name="plus" size={14} /> Add</button>}
@@ -360,7 +375,7 @@ export function Calculators({ to }) {
     <TopBar title="Calculators" sub={mine.length > 1 ? 'For your trades' : trade.label} onBack={() => to ? nav(`/price/${to}`) : back('/')} />
     <main className="content">
       {msg && <div className="pk-added"><Icon name="check" size={16} stroke={3} /> {msg} <button className="link-btn" onClick={() => nav(`/price/${to || list('estimate').sort((x, y) => (y.data.created || '').localeCompare(x.data.created || ''))[0]?.id}`)}>Open it</button></div>}
-      <p className="small muted" style={{ margin: '0 4px 10px' }}>Rough guides to help you order. Tap <b>Add</b> on a result to put it on your price for the job.</p>
+      <p className="small muted" style={{ margin: '0 4px 10px' }}>Rough guides to help you order. Open <b>Your figures</b> on any calculator to change the rules of thumb, like bricks per m² or waste. Tap <b>Add</b> on a result to put it on your price for the job.</p>
       {groups.map(g => <div key={g.t.id}>
         {groups.length > 1 && <h2 className="calc-group"><i style={{ background: g.t.theme.main }} />{g.t.label}</h2>}
         {g.calcs.map(c => <Calc key={c.k} c={c} onAdd={onAdd} />)}
