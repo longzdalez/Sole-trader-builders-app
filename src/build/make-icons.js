@@ -6,7 +6,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 
-const GREEN = [0x2f, 0x7a, 0x57], ORANGE = [0xff, 0x9f, 0x55], TOP = [255, 255, 255], BOTTOM = [0xe6, 0xf4, 0xec]
+let GREEN = [0x2f, 0x7a, 0x57], ORANGE = [0xff, 0x9f, 0x55], TOP = [255, 255, 255], BOTTOM = [0xe6, 0xf4, 0xec]
+let GLYPH = 'door'
 // "BP" from Nunito Black, as a shape (logo units: the tile is 48 x 48)
 const BP = 'M15.57 38Q14.86 38 14.49 37.63Q14.12 37.27 14.12 36.58V28.85Q14.12 28.16 14.49 27.79Q14.86 27.43 15.57 27.43H19.23Q20.37 27.43 21.17 27.76Q21.97 28.1 22.39 28.71Q22.81 29.33 22.81 30.16Q22.81 31.09 22.28 31.75Q21.75 32.41 20.83 32.65V32.41Q21.91 32.6 22.5 33.28Q23.09 33.95 23.09 35Q23.09 36.4 22.1 37.2Q21.1 38 19.38 38ZM16.77 35.98H19Q19.77 35.98 20.12 35.68Q20.47 35.39 20.47 34.8Q20.47 34.22 20.12 33.94Q19.77 33.65 19 33.65H16.77ZM16.77 31.62H18.73Q19.48 31.62 19.83 31.36Q20.19 31.09 20.19 30.53Q20.19 29.98 19.83 29.71Q19.48 29.45 18.73 29.45H16.77ZM26.54 38.13Q25.88 38.13 25.52 37.77Q25.16 37.4 25.16 36.74V28.82Q25.16 28.14 25.52 27.79Q25.89 27.43 26.55 27.43H30.24Q32.04 27.43 33.02 28.35Q34.01 29.27 34.01 30.89Q34.01 32.51 33.02 33.43Q32.04 34.35 30.24 34.35H27.91V36.74Q27.91 37.4 27.57 37.77Q27.23 38.13 26.54 38.13ZM27.91 32.24H29.76Q30.54 32.24 30.96 31.9Q31.38 31.57 31.38 30.89Q31.38 30.2 30.96 29.87Q30.54 29.54 29.76 29.54H27.91Z'
 
@@ -49,6 +50,23 @@ function inBP(x, y) {
   return w !== 0
 }
 
+
+// The shape under the roof: a front door for builders, and a symbol for each trade
+const inPoly = (x, y, pts) => { let w = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) w = !w } return w }
+const inCircle = (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r
+const GLYPHS = {
+  door: (x, y) => inRoundRect(x, y, 19.5, 27, 9, 12, 2.2),
+  bolt: (x, y) => inPoly(x, y, [[26.5, 24.5], [18.5, 33], [23.2, 33], [21, 40.5], [29.5, 31], [24.8, 31]]),
+  drop: (x, y) => inCircle(x, y, 24, 34.2, 5) || inPoly(x, y, [[24, 24.5], [19.4, 32.4], [28.6, 32.4]]),
+  tiles: (x, y) => [27, 31.5, 36].some((ty, n) => inRoundRect(x, y, n % 2 ? 15 : 17, ty, 16, 3, 1.2)),
+  bricks: (x, y) => inRoundRect(x, y, 14.5, 27, 9, 5, 1) || inRoundRect(x, y, 24.5, 27, 9, 5, 1) || inRoundRect(x, y, 19.5, 33.5, 9, 5, 1) || inRoundRect(x, y, 14.5, 33.5, 4, 5, 1) || inRoundRect(x, y, 29.5, 33.5, 4, 5, 1),
+  trowel: (x, y) => inPoly(x, y, [[15, 38], [33, 38], [28, 31], [20, 31]]) || inRoundRect(x, y, 22.8, 25, 2.4, 7, 1),
+  square: (x, y) => inPoly(x, y, [[17, 25.5], [17, 39], [31, 39], [31, 35.5], [20.5, 35.5], [20.5, 25.5]]),
+  roller: (x, y) => inRoundRect(x, y, 15, 25.5, 18, 6, 2) || inRoundRect(x, y, 22.8, 31, 2.4, 9, 1),
+  grid: (x, y) => inRoundRect(x, y, 17, 26, 6.5, 6.5, 1) || inRoundRect(x, y, 24.5, 26, 6.5, 6.5, 1) || inRoundRect(x, y, 17, 33.5, 6.5, 6.5, 1) || inRoundRect(x, y, 24.5, 33.5, 6.5, 6.5, 1),
+  leaf: (x, y) => { const u = (x - 24) * 0.7071 + (y - 32.5) * 0.7071, v = -(x - 24) * 0.7071 + (y - 32.5) * 0.7071; return (u * u) / 64 + (v * v) / 18 <= 1 },
+}
+
 // view: [left, top, width] of the square of logo units to draw; tile: true = rounded tile with see-through corners
 function render(size, [vx, vy, vw], tile) {
   const S = 4, px = new Uint8Array(size * size * 4), k = vw / size
@@ -61,7 +79,7 @@ function render(size, [vx, vy, vw], tile) {
       if (!tile || inRoundRect(x, y, 2, 2, 44, 44, 14)) bg++
       if (inRoundRect(x, y, 31, 9, 5, 9, 1.5)) ch++
       if (onRoof(x, y)) rf++
-      if (inRoundRect(x, y, 19.5, 27, 9, 12, 2.2)) tx++
+      if (GLYPHS[GLYPH](x, y)) tx++
     }
     const cx = vx + (i + 0.5) * k, cy = vy + (j + 0.5) * k
     const g = Math.max(0, Math.min(1, ((cx - gx) + (cy - gy)) / (2 * gw)))
@@ -99,7 +117,12 @@ export const ICONS = [
   ['apple-touch-icon.png', 180, [0, 0, 48], false],    // full square: iPhones add their own rounded corners
 ]
 
-export function makeIcons(outDir) {
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
+// opts: { glyph, main, accent } from the trade pack (src/trades.js); the tile's pale corner is a tint of the main colour
+export function makeIcons(outDir, opts = {}) {
+  GLYPH = opts.glyph || 'door'
+  if (opts.main) { GREEN = hex(opts.main); BOTTOM = GREEN.map(c => Math.round(255 - (255 - c) * 0.12)) }
+  if (opts.accent) ORANGE = hex(opts.accent)
   mkdirSync(outDir, { recursive: true })
   for (const [name, size, view, tile] of ICONS) writeFileSync(`${outDir}/${name}`, render(size, view, tile))
 }

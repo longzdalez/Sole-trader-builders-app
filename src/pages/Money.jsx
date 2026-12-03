@@ -1,3 +1,4 @@
+import { P } from '../trades'
 import { tc } from '../theme'
 import { useState, useEffect } from 'react'
 import { put, update, remove, useRecord, useList, list } from '../store'
@@ -125,9 +126,9 @@ const gbp = v => (v < 0 ? '−£' : '£') + Math.abs(Math.round(v)).toLocaleStri
 
 // Cash flow: the job's balance over time (paid so far, then what's coming), or money in and out each month
 function CashFlow({ paid, upcoming }) {
-  const [view, setView] = useState(() => localStorage.getItem('st_cf') || 'line')
+  const [view, setView] = useState(() => localStorage.getItem(P + 'cf') || 'line')
   const [tip, setTip] = useState(null)
-  const pick = v => { setView(v); setTip(null); localStorage.setItem('st_cf', v) }
+  const pick = v => { setView(v); setTip(null); localStorage.setItem(P + 'cf', v) }
   if (!paid.length && !upcoming.length) return <p className="muted small">Add some money in or out and the cash flow graph shows here.</p>
   const W = 340, H = 180, P = { l: 50, r: 12, t: 14, b: 28 }
   let chart

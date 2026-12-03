@@ -1,0 +1,328 @@
+// Trade packs. One app engine, built once per trade (VITE_TRADE at build time). Each pack gives the app its own
+// name, colours, home-screen icon, header pattern, materials catalogue (with common sizes and amounts),
+// merchants to look prices up at, and calculators for that trade.
+//
+// Catalogue items: [name, unit, sizes, amounts?]. amounts fall back to the unit's usual amounts (AMOUNTS).
+// Calculators: inputs [{k, l, unit, def}], and out(v) => rows [{l, v, unit, add?: {name, size, unit, qty}}].
+// A row with `add` can be added straight to a price list.
+
+export const AMOUNTS = {
+  m: [1, 5, 10, 25, 50, 100], each: [1, 2, 5, 10, 20, 50], box: [1, 2, 5, 10], bag: [1, 5, 10, 20, 40],
+  sheet: [1, 5, 10, 20, 40], roll: [1, 2, 5, 10], tin: [1, 2, 4, 6], length: [1, 5, 10, 20, 50],
+  tonne: [0.5, 1, 2, 5, 10], 'm²': [1, 5, 10, 20, 50], 'm³': [0.5, 1, 2, 5], pack: [1, 2, 5, 10], pallet: [1, 2, 4], tube: [1, 5, 10, 20],
+}
+// What a unit is called after an amount: "25 m", "5 bags"
+export const UNIT_WORD = { m: 'm', each: '', box: 'box', bag: 'bag', sheet: 'sheet', roll: 'roll', tin: 'tin', length: 'length', tonne: 't', 'm²': 'm²', 'm³': 'm³', pack: 'pack', pallet: 'pallet', tube: 'tube' }
+// "each", "a metre", "a bag": for prices
+export const perUnit = u => ({ each: 'each', m: 'a metre', 'm²': 'a m²', 'm³': 'a m³', tonne: 'a tonne', box: 'a box' }[u] || `a ${u}`)
+export function amountText(qty, unit) {
+  const w = UNIT_WORD[unit] ?? unit
+  if (!w) return `× ${qty}`
+  if (['m', 't', 'm²', 'm³'].includes(w)) return `${qty} ${w}`
+  return `${qty} ${w}${qty === 1 ? '' : (w === 'box' ? 'es' : 's')}`
+}
+
+const up = n => Math.ceil(n - 1e-9)
+const r1 = n => Math.round(n * 10) / 10
+const r2 = n => Math.round(n * 100) / 100
+
+const MERCHANTS = {
+  screwfix: ['Screwfix', 'https://www.screwfix.com/search?search='],
+  toolstation: ['Toolstation', 'https://www.toolstation.com/search?q='],
+  wickes: ['Wickes', 'https://www.wickes.co.uk/search?text='],
+  bq: ['B&Q', 'https://www.diy.com/search?term='],
+  google: ['Google Shopping', 'https://www.google.com/search?tbm=shop&q='],
+}
+const merchants = keys => keys.map(k => MERCHANTS[k])
+
+// ---------------- Builder (the original app: stays at the site's root) ----------------
+const builder = {
+  id: 'builder', trade: 'Builder', appName: 'Builders', defaultName: 'My Builders', prefix: 'st_', idb: 'sole',
+  theme: { k: 'green', l: 'Green & orange', main: '#2f7a57', accent: '#ff9f55' },
+  glyph: 'door', pattern: 'bricks',
+  folderIdeas: 'e.g. Groundwork, First fix, Second fix',
+  merchants: merchants(['screwfix', 'toolstation', 'wickes', 'bq', 'google']),
+  catalogue: [
+    { c: 'Timber', i: [['CLS stud', 'length', ['38×63 2.4m', '38×89 2.4m', '38×63 3.0m', '38×89 3.0m']], ['C24 joist', 'length', ['47×100 3.6m', '47×150 3.6m', '47×200 4.8m', '47×225 4.8m']], ['Treated batten', 'length', ['25×38 3.6m', '25×50 4.8m']], ['OSB3 board', 'sheet', ['9mm', '11mm', '18mm']], ['Plywood', 'sheet', ['12mm', '18mm', '25mm']]] },
+    { c: 'Blocks and bricks', i: [['Facing bricks', 'each', ['Red multi', 'Buff', 'Engineering'], [100, 250, 500, 1000]], ['Concrete blocks', 'each', ['100mm 7N', '140mm 7N', 'Aircrete 100mm'], [10, 50, 100, 200]], ['Lintel', 'each', ['1.2m', '1.5m', '1.8m', '2.1m']]] },
+    { c: 'Sand, cement, aggregates', i: [['Cement', 'bag', ['25kg']], ['Building sand', 'bag', ['Bulk bag', 'Small bag']], ['Sharp sand', 'bag', ['Bulk bag', 'Small bag']], ['MOT type 1', 'bag', ['Bulk bag']], ['Ballast', 'bag', ['Bulk bag']]] },
+    { c: 'Boards and insulation', i: [['Plasterboard', 'sheet', ['12.5mm 2.4×1.2', '15mm 2.4×1.2', 'Moisture 12.5mm']], ['PIR insulation', 'sheet', ['50mm', '75mm', '100mm']], ['Mineral wool roll', 'roll', ['100mm', '170mm']]] },
+    { c: 'Fixings', i: [['Wood screws', 'box', ['4×40', '5×70', '6×100']], ['Frame fixings', 'box', ['8×80', '10×100']], ['Joist hangers', 'each', ['47×150', '47×200'], [5, 10, 20, 50]], ['No-nails adhesive', 'tube', ['310ml']]] },
+  ],
+  calcs: ['bricks', 'concrete', 'boards', 'paint'],
+}
+
+// ---------------- Electrician ----------------
+const electrician = {
+  id: 'electrician', trade: 'Electrician', appName: 'Electrician', defaultName: 'My Electrical', prefix: 'el_', idb: 'el',
+  theme: { k: 'electric', l: 'Charcoal & yellow', main: '#1f2a44', accent: '#f5c400' },
+  glyph: 'bolt', pattern: 'circuit',
+  folderIdeas: 'e.g. First fix, Second fix, Consumer unit',
+  merchants: merchants(['screwfix', 'toolstation', 'bq', 'google']),
+  catalogue: [
+    { c: 'Cable', i: [
+      ['Twin & earth cable', 'm', ['1.0mm²', '1.5mm²', '2.5mm²', '4mm²', '6mm²', '10mm²', '16mm²']],
+      ['3 core & earth cable', 'm', ['1.0mm²', '1.5mm²']],
+      ['SWA armoured cable', 'm', ['1.5mm² 3 core', '2.5mm² 3 core', '4mm² 3 core', '6mm² 3 core', '10mm² 3 core', '16mm² 3 core']],
+      ['Flex', 'm', ['0.75mm² 3 core', '1.0mm² 3 core', '1.5mm² 3 core', 'Heat resistant 1.5mm²']],
+      ['Earth cable', 'm', ['6mm²', '10mm²', '16mm²']],
+      ['Meter tails', 'm', ['16mm²', '25mm²']],
+      ['Data cable', 'm', ['Cat6', 'Cat5e'], [10, 50, 100, 305]],
+      ['Alarm / bell cable', 'm', ['4 core', '6 core']],
+    ] },
+    { c: 'Consumer units and protection', i: [
+      ['Consumer unit', 'each', ['10 way dual RCD', '14 way dual RCD', '18 way dual RCD', '6 way RCBO ready', '10 way RCBO ready', 'Garage unit']],
+      ['MCB', 'each', ['6A B', '10A B', '16A B', '20A B', '32A B', '40A B']],
+      ['RCBO', 'each', ['6A B', '16A B', '20A B', '32A B', '40A B']],
+      ['RCD', 'each', ['63A 30mA', '80A 30mA', '100A 30mA']],
+      ['Surge protection (SPD)', 'each', ['Type 2']],
+      ['Isolator switch', 'each', ['100A double pole', '45A cooker', '20A DP fused spur']],
+    ] },
+    { c: 'Sockets and switches', i: [
+      ['Double socket', 'each', ['White', 'White with USB', 'Brushed chrome', 'Black nickel', 'Outdoor IP66']],
+      ['Single socket', 'each', ['White', 'Brushed chrome']],
+      ['Light switch', 'each', ['1 gang 2 way', '2 gang 2 way', '3 gang 2 way', 'Dimmer', 'Intermediate']],
+      ['Fused spur', 'each', ['Switched', 'Unswitched', 'With neon']],
+      ['Cooker switch', 'each', ['45A with socket', '45A plain']],
+      ['Shaver socket', 'each', ['Dual voltage']],
+      ['Grid switch', 'each', ['1 gang', '2 gang']],
+    ] },
+    { c: 'Back boxes and containment', i: [
+      ['Metal back box', 'each', ['1 gang 25mm', '1 gang 35mm', '2 gang 25mm', '2 gang 35mm', '2 gang 47mm']],
+      ['Dry lining box', 'each', ['1 gang 35mm', '2 gang 35mm', '1 gang 47mm', '2 gang 47mm']],
+      ['Surface pattress', 'each', ['1 gang', '2 gang']],
+      ['Mini trunking', 'length', ['16×16 3m', '25×16 3m', '38×16 3m']],
+      ['Conduit', 'length', ['20mm 3m', '25mm 3m']],
+      ['Cable clips', 'box', ['1.0/1.5mm²', '2.5mm²', '6mm²', '10mm²']],
+      ['Cable ties', 'pack', ['200mm', '300mm']],
+      ['Grommets', 'pack', ['20mm']],
+    ] },
+    { c: 'Lighting', i: [
+      ['LED downlight', 'each', ['Fire rated warm white', 'Fire rated cool white', 'Fire rated IP65', 'Colour switchable'], [1, 4, 6, 10, 20]],
+      ['Ceiling rose', 'each', ['Standard', 'Loop in']],
+      ['Batten light', 'each', ['LED 18W', 'LED 24W']],
+      ['Outdoor light', 'each', ['Wall LED', 'With PIR', 'Floodlight']],
+      ['LED tape', 'm', ['12V warm', '24V warm', '24V RGB'], [1, 2, 5, 10]],
+      ['LED driver', 'each', ['12V 30W', '24V 60W', '24V 100W']],
+      ['Smoke alarm', 'each', ['Mains with battery backup', 'Heat alarm', 'CO alarm']],
+    ] },
+    { c: 'Connectors and sundries', i: [
+      ['Wago connectors', 'box', ['221-412 (2 way)', '221-413 (3 way)', '221-415 (5 way)']],
+      ['Junction box', 'each', ['20A 3 terminal', '30A 4 terminal', 'Maintenance free']],
+      ['Earth sleeving', 'pack', ['3mm', '6mm']],
+      ['Insulation tape', 'pack', ['Mixed colours', 'Brown', 'Blue']],
+      ['Fire sealant', 'tube', ['310ml']],
+      ['Cable glands', 'pack', ['20mm SWA', '25mm SWA']],
+      ['Earth clamp', 'each', ['BS951']],
+    ] },
+    { c: 'EV and outdoor', i: [
+      ['EV charger', 'each', ['7kW tethered', '7kW untethered']],
+      ['Outdoor isolator', 'each', ['20A IP66', '40A IP66']],
+      ['Outdoor socket', 'each', ['Double IP66', 'Single IP66']],
+    ] },
+  ],
+  calcs: ['cable', 'voltdrop', 'firstfix'],
+}
+
+// ---------------- Plumber ----------------
+const plumber = {
+  id: 'plumber', trade: 'Plumber', appName: 'Plumber', defaultName: 'My Plumbing', prefix: 'pl_', idb: 'pl',
+  theme: { k: 'copper', l: 'Blue & copper', main: '#1f5f9e', accent: '#d9783a' },
+  glyph: 'drop', pattern: 'pipes',
+  folderIdeas: 'e.g. Bathroom, Heating, Boiler',
+  merchants: merchants(['screwfix', 'toolstation', 'bq', 'google']),
+  catalogue: [
+    { c: 'Pipe', i: [['Copper pipe', 'length', ['15mm 3m', '22mm 3m', '28mm 3m', '15mm 2m', '22mm 2m']], ['Plastic pipe', 'length', ['15mm 3m', '22mm 3m', '15mm coil 25m', '22mm coil 25m']], ['Waste pipe', 'length', ['32mm 3m', '40mm 3m', '50mm 3m']], ['Soil pipe', 'length', ['110mm 3m', '110mm 4m']], ['Overflow pipe', 'length', ['21.5mm 3m']]] },
+    { c: 'Fittings', i: [['Elbow', 'each', ['15mm push-fit', '22mm push-fit', '15mm end feed', '22mm end feed', '15mm compression', '22mm compression']], ['Tee', 'each', ['15mm push-fit', '22mm push-fit', '22×15 reducing', '15mm compression', '22mm compression']], ['Straight coupler', 'each', ['15mm', '22mm', '28mm']], ['Tap connector', 'each', ['15mm × 1/2"', '15mm × 3/4"']], ['Pipe clips', 'pack', ['15mm', '22mm']], ['Pipe inserts', 'pack', ['15mm', '22mm']]] },
+    { c: 'Valves', i: [['Isolating valve', 'each', ['15mm', '22mm']], ['Stop tap', 'each', ['15mm', '22mm']], ['Gate valve', 'each', ['15mm', '22mm', '28mm']], ['TRV', 'each', ['15mm angled', '15mm straight']], ['Lockshield valve', 'each', ['15mm angled']], ['Drain off cock', 'each', ['15mm']]] },
+    { c: 'Heating', i: [['Radiator', 'each', ['600×600 double', '600×1000 double', '600×1200 double', '500×800 single', 'Towel rail 1200×500']], ['Radiator brackets', 'pack', ['Standard', 'Double panel']], ['Inhibitor', 'each', ['1L']], ['Magnetic filter', 'each', ['22mm']], ['Pipe insulation', 'length', ['15mm', '22mm']]] },
+    { c: 'Bathroom and kitchen', i: [['Basin waste', 'each', ['Click clack', 'Slotted', 'Unslotted']], ['Bottle trap', 'each', ['32mm']], ['Bath waste', 'each', ['Pop up', 'Plug and chain']], ['Shower tray waste', 'each', ['90mm']], ['Kitchen sink waste', 'each', ['Single bowl', 'With washing machine spigot']], ['Toilet pan connector', 'each', ['Straight', 'Offset', '90°']], ['Fill valve', 'each', ['Bottom entry', 'Side entry']], ['Flush valve', 'each', ['Dual flush']]] },
+    { c: 'Sundries', i: [['PTFE tape', 'pack', ['12mm']], ['Solder', 'each', ['Lead free 500g']], ['Flux', 'each', ['100g']], ['Silicone', 'tube', ['White sanitary', 'Clear']], ['Jointing compound', 'each', ['200ml']]] },
+  ],
+  calcs: ['pipe', 'radiator', 'paint'],
+}
+
+// ---------------- Roofer ----------------
+const roofer = {
+  id: 'roofer', trade: 'Roofer', appName: 'Roofer', defaultName: 'My Roofing', prefix: 'rf_', idb: 'rf',
+  theme: { k: 'slate', l: 'Slate & terracotta', main: '#3f4a57', accent: '#c8553d' },
+  glyph: 'tiles', pattern: 'tiles',
+  folderIdeas: 'e.g. Strip, Felt and batten, Tiling, Leadwork',
+  merchants: merchants(['screwfix', 'toolstation', 'wickes', 'google']),
+  catalogue: [
+    { c: 'Tiles and slates', i: [['Concrete interlocking tile', 'each', ['Marley Modern', 'Redland 49', 'Double Roman'], [50, 100, 500, 1000]], ['Plain tile', 'each', ['Clay', 'Concrete'], [100, 500, 1000, 2000]], ['Natural slate', 'each', ['500×250', '600×300'], [100, 250, 500, 1000]], ['Fibre cement slate', 'each', ['600×300'], [100, 250, 500]], ['Ridge tile', 'each', ['Half round', 'Angle', 'Dry ridge'], [5, 10, 20, 40]], ['Verge', 'each', ['Dry verge unit', 'Dry verge left', 'Dry verge right'], [5, 10, 20]]] },
+    { c: 'Battens and membrane', i: [['Treated batten', 'length', ['25×38 4.8m', '25×50 4.8m', '25×50 3.6m']], ['Breathable membrane', 'roll', ['1m × 50m', '1.5m × 50m']], ['Counter batten', 'length', ['25×38 3.6m']], ['Eaves carrier tray', 'each', ['1.5m'], [5, 10, 20]]] },
+    { c: 'Lead and flashings', i: [['Lead flashing', 'roll', ['Code 4 150mm × 3m', 'Code 4 240mm × 3m', 'Code 5 300mm × 3m', 'Code 4 390mm × 6m']], ['Lead clips', 'pack', ['Copper', 'Lead']], ['Lead sealant', 'tube', ['380ml']], ['Patination oil', 'each', ['0.5L']]] },
+    { c: 'Flat roof', i: [['EPDM rubber', 'm²', ['1.14mm']], ['OSB3 deck', 'sheet', ['18mm']], ['EPDM adhesive', 'tin', ['Deck 5L', 'Bonding 5L']], ['Trims', 'length', ['Drip trim', 'Kerb trim', 'Wall trim']], ['GRP topcoat', 'tin', ['Grey 5kg']]] },
+    { c: 'Fascia, soffit and gutter', i: [['Fascia board', 'length', ['225mm 5m', '300mm 5m']], ['Soffit board', 'length', ['150mm 5m', '300mm 5m']], ['Gutter', 'length', ['112mm half round 4m', '112mm square 4m']], ['Downpipe', 'length', ['68mm round 2.5m', '68mm square 2.5m']], ['Gutter union', 'each', ['Half round', 'Square']], ['Running outlet', 'each', ['Half round', 'Square']]] },
+    { c: 'Fixings', i: [['Slate nails', 'box', ['Copper 30mm', 'Alloy 38mm']], ['Tile clips', 'box', ['Interlocking', 'Eaves']], ['Batten nails', 'box', ['65mm galv']], ['Roofing screws', 'box', ['Stainless 50mm']]] },
+  ],
+  calcs: ['roof', 'gutter'],
+}
+
+// ---------------- Bricklayer ----------------
+const bricklayer = {
+  id: 'bricklayer', trade: 'Bricklayer', appName: 'Bricklayer', defaultName: 'My Brickwork', prefix: 'bk_', idb: 'bk',
+  theme: { k: 'brick', l: 'Brick & sand', main: '#8f3727', accent: '#e0b06a' },
+  glyph: 'bricks', pattern: 'bricks',
+  folderIdeas: 'e.g. Footings, Outer skin, Inner skin',
+  merchants: merchants(['screwfix', 'toolstation', 'wickes', 'google']),
+  catalogue: [
+    { c: 'Bricks', i: [['Facing bricks', 'each', ['Red multi', 'Buff', 'Smooth red', 'Reclaimed'], [100, 250, 500, 1000, 2000]], ['Engineering bricks', 'each', ['Class B red', 'Class B blue'], [100, 250, 500, 1000]], ['Common bricks', 'each', ['Standard'], [100, 500, 1000]], ['Brick pallet', 'pallet', ['Facing 400', 'Facing 500']]] },
+    { c: 'Blocks', i: [['Dense block', 'each', ['100mm 7N', '140mm 7N', '215mm 7N'], [10, 50, 100, 200]], ['Aircrete block', 'each', ['100mm', '140mm'], [10, 50, 100, 200]], ['Trench block', 'each', ['275mm', '300mm'], [10, 20, 50]], ['Padstone', 'each', ['440×215×100', '215×140×100'], [1, 2, 4, 10]]] },
+    { c: 'Sand and cement', i: [['Cement', 'bag', ['25kg OPC', '25kg masonry'], [1, 5, 10, 20, 40]], ['Building sand', 'bag', ['Bulk bag', 'Small bag']], ['Sharp sand', 'bag', ['Bulk bag', 'Small bag']], ['Hydrated lime', 'bag', ['25kg']], ['Mortar plasticiser', 'each', ['5L']], ['Mortar colour', 'each', ['Black', 'Buff', 'Red']]] },
+    { c: 'Steel and lintels', i: [['Cavity lintel', 'each', ['1.2m', '1.5m', '1.8m', '2.1m', '2.4m', '3.0m']], ['Concrete lintel', 'each', ['100×65 1.2m', '100×140 1.8m']], ['Wall ties', 'box', ['Cavity 200mm', 'Cavity 250mm', 'Housing']], ['Wall starter kit', 'each', ['Stainless']], ['Brick reinforcement', 'roll', ['100mm 20m']]] },
+    { c: 'DPC and cavity', i: [['DPC roll', 'roll', ['100mm × 30m', '150mm × 30m', '300mm × 30m']], ['Cavity tray', 'each', ['Standard', 'Stop end']], ['Weep vent', 'pack', ['Black', 'Buff', 'Terracotta']], ['Cavity closer', 'length', ['50-100mm 2.4m']], ['Cavity insulation', 'pack', ['100mm full fill', '50mm partial fill']], ['Air brick', 'each', ['Terracotta', 'Plastic', 'Periscope']]] },
+  ],
+  calcs: ['bricks', 'concrete', 'pier'],
+}
+
+// ---------------- Plasterer ----------------
+const plasterer = {
+  id: 'plasterer', trade: 'Plasterer', appName: 'Plasterer', defaultName: 'My Plastering', prefix: 'ps_', idb: 'ps',
+  theme: { k: 'plaster', l: 'Grey & plaster pink', main: '#4e5d6c', accent: '#f09a8f' },
+  glyph: 'trowel', pattern: 'trowel',
+  folderIdeas: 'e.g. Boarding, Skimming, Rendering',
+  merchants: merchants(['screwfix', 'toolstation', 'wickes', 'google']),
+  catalogue: [
+    { c: 'Plaster', i: [['Multi-finish', 'bag', ['25kg'], [1, 5, 10, 20, 40]], ['Board finish', 'bag', ['25kg']], ['Bonding coat', 'bag', ['25kg']], ['Hardwall', 'bag', ['25kg']], ['One coat', 'bag', ['Thistle 25kg', 'Easi-fill 10kg']]] },
+    { c: 'Boards', i: [['Plasterboard', 'sheet', ['12.5mm 2.4×1.2', '9.5mm 2.4×1.2', '15mm 2.4×1.2', '12.5mm 1.8×0.9']], ['Moisture board', 'sheet', ['12.5mm 2.4×1.2']], ['Fire board', 'sheet', ['12.5mm 2.4×1.2', '15mm 2.4×1.2']], ['Acoustic board', 'sheet', ['15mm 2.4×1.2']], ['Insulated board', 'sheet', ['37.5mm', '52.5mm']], ['Cement board', 'sheet', ['12.5mm 1.2×0.8']]] },
+    { c: 'Beads and tape', i: [['Angle bead', 'length', ['2.4m', '3.0m', 'Thin coat 2.4m']], ['Stop bead', 'length', ['10mm 3m', '3mm 2.4m']], ['Scrim tape', 'roll', ['50mm × 90m']], ['Render bead', 'length', ['Stop 2.5m', 'Bellcast 2.5m']], ['Expanded mesh', 'sheet', ['2.5m × 0.7m']]] },
+    { c: 'Render', i: [['Silicone render', 'bag', ['25kg white', '25kg coloured']], ['Base coat', 'bag', ['25kg']], ['Sand and cement render', 'bag', ['25kg']], ['Render primer', 'tin', ['15L']]] },
+    { c: 'Sundries', i: [['PVA', 'tin', ['5L', '25L']], ['Blue grit', 'tin', ['10L']], ['Drywall screws', 'box', ['25mm', '32mm', '38mm']], ['Dot and dab adhesive', 'bag', ['25kg']], ['Corner tape', 'roll', ['30m']]] },
+  ],
+  calcs: ['boards', 'skim', 'render'],
+}
+
+// ---------------- Carpenter / joiner ----------------
+const carpenter = {
+  id: 'carpenter', trade: 'Carpenter', appName: 'Joiner', defaultName: 'My Joinery', prefix: 'cp_', idb: 'cp',
+  theme: { k: 'oak', l: 'Oak & cream', main: '#6e4a2c', accent: '#e8b765' },
+  glyph: 'square', pattern: 'grain',
+  folderIdeas: 'e.g. First fix, Second fix, Kitchen',
+  merchants: merchants(['screwfix', 'toolstation', 'wickes', 'bq', 'google']),
+  catalogue: [
+    { c: 'Structural timber', i: [['C24 joist', 'length', ['47×100 3.6m', '47×150 3.6m', '47×150 4.8m', '47×200 4.8m', '47×225 4.8m']], ['CLS stud', 'length', ['38×63 2.4m', '38×89 2.4m', '38×63 3.0m', '38×89 3.0m']], ['Treated timber', 'length', ['47×50 3.6m', '47×75 3.6m', '47×100 4.8m']], ['Batten', 'length', ['25×38 3.6m', '25×50 4.8m']]] },
+    { c: 'Sheet materials', i: [['OSB3', 'sheet', ['11mm', '18mm']], ['Plywood', 'sheet', ['9mm', '12mm', '18mm', '25mm']], ['MDF', 'sheet', ['6mm', '12mm', '18mm', 'Moisture resistant 18mm']], ['Chipboard flooring', 'sheet', ['18mm T&G', '22mm T&G']], ['Hardboard', 'sheet', ['3mm']]] },
+    { c: 'Mouldings and doors', i: [['Skirting', 'length', ['Torus 119mm', 'Ogee 144mm', 'Chamfered 94mm', 'Square edge 119mm']], ['Architrave', 'length', ['Torus 69mm', 'Ogee 69mm', 'Chamfered 57mm']], ['Door lining', 'each', ['32×115', '32×138']], ['Door stop', 'length', ['12×38 2.1m']], ['Internal door', 'each', ['762mm', '686mm', '838mm', 'Fire door 762mm']], ['Door hinges', 'pack', ['3" pair', '4" pair', 'Fire rated 4"']], ['Latch', 'each', ['Tubular 64mm', 'Bathroom lock']]] },
+    { c: 'Kitchen and fit out', i: [['Worktop', 'length', ['Oak 3m', 'Laminate 3m', 'Laminate 4.1m']], ['Worktop bolts', 'pack', ['150mm']], ['Kitchen plinth', 'length', ['150mm 3m']], ['Shelf', 'length', ['Pine 18×225 2.4m', 'MDF 18×300 2.4m']], ['Cabinet hinges', 'pack', ['Soft close 35mm']]] },
+    { c: 'Fixings and glue', i: [['Wood screws', 'box', ['4×40', '4×50', '5×70', '6×100']], ['Nails', 'box', ['Lost head 50mm', 'Oval 40mm', 'Round wire 75mm']], ['Frame fixings', 'box', ['8×80', '10×100']], ['Joist hangers', 'each', ['47×150', '47×200'], [5, 10, 20, 50]], ['Wood glue', 'each', ['1L PVA', 'Polyurethane 750ml']], ['Grab adhesive', 'tube', ['310ml']]] },
+  ],
+  calcs: ['timber', 'joists', 'studwall'],
+}
+
+// ---------------- Decorator ----------------
+const decorator = {
+  id: 'decorator', trade: 'Decorator', appName: 'Decorator', defaultName: 'My Decorating', prefix: 'dc_', idb: 'dc',
+  theme: { k: 'roller', l: 'Purple & teal', main: '#4f3a82', accent: '#2fc4b2' },
+  glyph: 'roller', pattern: 'roller',
+  folderIdeas: 'e.g. Lounge, Hall stairs landing, Outside',
+  merchants: merchants(['screwfix', 'toolstation', 'wickes', 'bq', 'google']),
+  catalogue: [
+    { c: 'Paint', i: [['Emulsion', 'tin', ['Matt white 2.5L', 'Matt white 5L', 'Matt white 10L', 'Silk white 5L', 'Colour 2.5L', 'Colour 5L']], ['Trade contract matt', 'tin', ['White 10L', 'Magnolia 10L']], ['Gloss', 'tin', ['White 750ml', 'White 2.5L']], ['Satinwood', 'tin', ['White 750ml', 'White 2.5L']], ['Undercoat', 'tin', ['White 750ml', 'White 2.5L']], ['Masonry paint', 'tin', ['White 10L', 'Colour 5L']], ['Primer', 'tin', ['Wood 750ml', 'Stain block 500ml', 'Mist coat 10L']]] },
+    { c: 'Wallpaper', i: [['Wallpaper', 'roll', ['Standard 10m', 'Lining paper 1000 grade', 'Lining paper 1400 grade'], [1, 4, 6, 10, 20]], ['Paste', 'pack', ['Ready mixed 4.5kg', 'Powder 30 roll']]] },
+    { c: 'Prep', i: [['Filler', 'tube', ['Fine surface 330g', 'Multi purpose 1kg', 'Flexible 310ml']], ['Decorators caulk', 'tube', ['White 310ml']], ['Sandpaper', 'pack', ['80 grit', '120 grit', '180 grit', '240 grit']], ['Sugar soap', 'each', ['1L']], ['Masking tape', 'roll', ['25mm', '38mm', '50mm'], [1, 3, 6, 12]], ['Dust sheet', 'each', ['Cotton 12×9', 'Plastic']]] },
+    { c: 'Rollers and brushes', i: [['Roller sleeve', 'each', ['9" medium pile', '9" short pile', '12" medium pile', '4" mini']], ['Roller frame', 'each', ['9"', '12"']], ['Brush', 'each', ['1"', '1.5"', '2"', '3"']], ['Paint kettle', 'each', ['Plastic']], ['Extension pole', 'each', ['1-2m']]] },
+  ],
+  calcs: ['paint', 'wallpaper', 'woodwork'],
+}
+
+// ---------------- Tiler ----------------
+const tiler = {
+  id: 'tiler', trade: 'Tiler', appName: 'Tiler', defaultName: 'My Tiling', prefix: 'tl_', idb: 'tl',
+  theme: { k: 'tile', l: 'Teal & mustard', main: '#16707a', accent: '#f2c14e' },
+  glyph: 'grid', pattern: 'grid',
+  folderIdeas: 'e.g. Bathroom walls, Kitchen splashback, Floor',
+  merchants: merchants(['screwfix', 'toolstation', 'wickes', 'bq', 'google']),
+  catalogue: [
+    { c: 'Tiles', i: [['Wall tile', 'm²', ['Ceramic 250×400', 'Ceramic 300×600', 'Metro 100×200', 'Porcelain 300×600']], ['Floor tile', 'm²', ['Porcelain 600×600', 'Porcelain 300×600', 'Wood effect 200×1200', 'Ceramic 330×330']], ['Mosaic sheet', 'each', ['300×300'], [1, 5, 10, 20]]] },
+    { c: 'Adhesive and grout', i: [['Tile adhesive', 'bag', ['Rapid set flexible 20kg', 'Standard set 20kg', 'Ready mixed 15kg']], ['Grout', 'bag', ['White 3kg', 'Grey 3kg', 'Anthracite 3kg', 'Epoxy 5kg']], ['Levelling compound', 'bag', ['20kg']], ['Primer', 'each', ['SBR 5L', 'Acrylic 2.5L']]] },
+    { c: 'Boards and tanking', i: [['Tile backer board', 'sheet', ['6mm 1200×600', '10mm 1200×600', '20mm 1200×600']], ['Tanking kit', 'each', ['Shower 4m²', 'Wet room 10m²']], ['Uncoupling mat', 'm²', ['3mm']], ['Board washers', 'pack', ['Stainless 100']]] },
+    { c: 'Trims and spacers', i: [['Tile trim', 'length', ['Chrome 10mm 2.5m', 'Chrome 12mm 2.5m', 'White PVC 10mm', 'Brushed steel square 10mm']], ['Spacers', 'pack', ['2mm', '3mm', '5mm']], ['Levelling clips', 'pack', ['1-3mm 100']], ['Silicone', 'tube', ['White sanitary', 'Clear']]] },
+  ],
+  calcs: ['tiles', 'adhesive'],
+}
+
+// ---------------- Landscaper ----------------
+const landscaper = {
+  id: 'landscaper', trade: 'Landscaper', appName: 'Landscaper', defaultName: 'My Landscaping', prefix: 'ls_', idb: 'ls',
+  theme: { k: 'garden', l: 'Leaf & earth', main: '#356b2a', accent: '#c48a3f' },
+  glyph: 'leaf', pattern: 'leaves',
+  folderIdeas: 'e.g. Patio, Fencing, Turf',
+  merchants: merchants(['screwfix', 'toolstation', 'wickes', 'bq', 'google']),
+  catalogue: [
+    { c: 'Paving', i: [['Paving slab', 'm²', ['Indian sandstone', 'Porcelain 600×900', 'Concrete 450×450', 'Slate']], ['Block paving', 'm²', ['Charcoal', 'Brindle', 'Red']], ['Kerb', 'each', ['Edging 50×150×915', 'Bullnose 125×255']], ['Pointing compound', 'tin', ['Jointing 20kg']]] },
+    { c: 'Aggregates', i: [['MOT type 1', 'tonne', ['Bulk bag'], [0.5, 1, 2, 4, 8]], ['Sharp sand', 'tonne', ['Bulk bag']], ['Ballast', 'tonne', ['Bulk bag']], ['Decorative gravel', 'tonne', ['20mm', 'Slate chippings']], ['Topsoil', 'tonne', ['Screened']], ['Cement', 'bag', ['25kg']]] },
+    { c: 'Fencing', i: [['Fence panel', 'each', ['6×6 lap', '6×5 lap', '6×4 lap', '6×6 closeboard']], ['Fence post', 'each', ['Concrete 8ft', 'Timber 100×100 2.4m']], ['Gravel board', 'each', ['Concrete 6ft', 'Timber 6ft']], ['Postcrete', 'bag', ['20kg']], ['Featheredge board', 'length', ['150mm 1.8m']], ['Arris rail', 'length', ['3m']]] },
+    { c: 'Turf and planting', i: [['Turf', 'm²', ['Standard', 'Premium']], ['Weed membrane', 'roll', ['1m × 10m', '2m × 25m']], ['Bark', 'bag', ['Bulk bag']], ['Compost', 'bag', ['60L']]] },
+    { c: 'Decking and timber', i: [['Deck board', 'length', ['Grooved 3.6m', 'Composite 3.6m']], ['Joist', 'length', ['Treated 47×100 3.6m', 'Treated 47×150 4.8m']], ['Sleeper', 'each', ['Treated softwood', 'Oak']], ['Decking screws', 'box', ['4.5×60']]] },
+  ],
+  calcs: ['paving', 'fence', 'turf', 'concrete'],
+}
+
+// ---------------- Calculators ----------------
+const CALCS = {
+  // Electrician
+  cable: { t: 'Cable for a job', d: 'Add up your cable runs and a bit spare.', inputs: [{ k: 'runs', l: 'Number of runs', def: 6 }, { k: 'len', l: 'Average run length', unit: 'm', def: 12 }, { k: 'spare', l: 'Spare', unit: '%', def: 10 }],
+    out: v => { const m = up(v.runs * v.len * (1 + v.spare / 100)); return [{ l: 'Cable needed', v: m, unit: 'm', add: { name: 'Twin & earth cable', size: '2.5mm²', unit: 'm', qty: m } }, { l: '100m drums', v: up(m / 100), unit: '' }, { l: '50m coils', v: up(m / 50), unit: '' }] } },
+  voltdrop: { t: 'Volt drop check', d: 'Twin & earth, clipped direct. A quick check only: always confirm with BS 7671.', inputs: [{ k: 'amps', l: 'Load current', unit: 'A', def: 20 }, { k: 'len', l: 'Cable length', unit: 'm', def: 25 }, { k: 'size', l: 'Cable size', unit: 'mm²', def: 2.5, options: [1, 1.5, 2.5, 4, 6, 10, 16] }, { k: 'limit', l: 'Limit', unit: '%', def: 5, options: [3, 5] }],
+    out: v => { const mv = { 1: 44, 1.5: 29, 2.5: 18, 4: 11, 6: 7.3, 10: 4.4, 16: 2.8 }[v.size] || 18; const vd = r2(mv * v.amps * v.len / 1000), pc = r1(vd / 230 * 100); return [{ l: 'Volt drop', v: vd, unit: 'V' }, { l: 'Of 230V', v: pc, unit: '%' }, { l: pc <= v.limit ? 'Within the limit' : 'Over the limit: go up a size', v: '', unit: '', good: pc <= v.limit }] } },
+  firstfix: { t: 'First fix count', d: 'Back boxes, accessories and clips for a room or a house.', inputs: [{ k: 'sockets', l: 'Double sockets', def: 8 }, { k: 'switches', l: 'Switches', def: 4 }, { k: 'lights', l: 'Downlights', def: 10 }],
+    out: v => [{ l: '2 gang back boxes', v: v.sockets, unit: '', add: { name: 'Metal back box', size: '2 gang 35mm', unit: 'each', qty: v.sockets } }, { l: '1 gang back boxes', v: v.switches, unit: '', add: { name: 'Metal back box', size: '1 gang 25mm', unit: 'each', qty: v.switches } }, { l: 'Double sockets', v: v.sockets, unit: '', add: { name: 'Double socket', size: 'White', unit: 'each', qty: v.sockets } }, { l: 'Downlights', v: v.lights, unit: '', add: { name: 'LED downlight', size: 'Fire rated warm white', unit: 'each', qty: v.lights } }, { l: 'Wago 3 way (about 2 a light)', v: v.lights * 2, unit: '' }] },
+  // Plumber
+  pipe: { t: 'Pipe for a job', d: 'Total pipe and how many 3m lengths.', inputs: [{ k: 'm', l: 'Total pipe run', unit: 'm', def: 30 }, { k: 'spare', l: 'Spare', unit: '%', def: 10 }],
+    out: v => { const m = v.m * (1 + v.spare / 100), n = up(m / 3); return [{ l: 'Pipe needed', v: r1(m), unit: 'm' }, { l: '3m lengths', v: n, unit: '', add: { name: 'Copper pipe', size: '15mm 3m', unit: 'length', qty: n } }, { l: 'Pipe clips (1 every 1.2m)', v: up(v.m / 1.2), unit: '' }] } },
+  radiator: { t: 'Radiator size', d: 'A rough guide for an average room. Check with a proper heat loss calculation.', inputs: [{ k: 'l', l: 'Room length', unit: 'm', def: 4 }, { k: 'w', l: 'Room width', unit: 'm', def: 3.5 }, { k: 'h', l: 'Ceiling height', unit: 'm', def: 2.4 }, { k: 'f', l: 'Room', def: 'Living', options: ['Living', 'Bedroom', 'Kitchen', 'Bathroom'] }],
+    out: v => { const per = { Living: 50, Bedroom: 40, Kitchen: 40, Bathroom: 55 }[v.f] || 50; const w = up(v.l * v.w * v.h * per / 10) * 10; return [{ l: 'Heat needed', v: w, unit: 'W' }, { l: 'About', v: Math.round(w * 3.412), unit: 'BTU' }] } },
+  // Roofer
+  roof: { t: 'Roof covering', d: 'Pitched roof, both slopes. Tiles per m² is on the tile maker\'s sheet.', inputs: [{ k: 'len', l: 'Roof length (eaves)', unit: 'm', def: 10 }, { k: 'rafter', l: 'Rafter length (eaves to ridge)', unit: 'm', def: 4.5 }, { k: 'slopes', l: 'Slopes', def: 2, options: [1, 2] }, { k: 'per', l: 'Tiles per m²', def: 10 }, { k: 'gauge', l: 'Batten gauge', unit: 'mm', def: 345 }],
+    out: v => { const a = v.len * v.rafter * v.slopes, tiles = up(a * v.per * 1.05), bat = up(a / (v.gauge / 1000) * 1.1); return [{ l: 'Roof area', v: r1(a), unit: 'm²' }, { l: 'Tiles (+5%)', v: tiles, unit: '', add: { name: 'Concrete interlocking tile', size: 'Marley Modern', unit: 'each', qty: tiles } }, { l: 'Batten (+10%)', v: bat, unit: 'm' }, { l: '4.8m battens', v: up(bat / 4.8), unit: '', add: { name: 'Treated batten', size: '25×50 4.8m', unit: 'length', qty: up(bat / 4.8) } }, { l: 'Membrane rolls (1m × 50m)', v: up(a * 1.15 / 50), unit: '', add: { name: 'Breathable membrane', size: '1m × 50m', unit: 'roll', qty: up(a * 1.15 / 50) } }, { l: 'Ridge tiles (450mm)', v: up(v.len / 0.45), unit: '', add: { name: 'Ridge tile', size: 'Half round', unit: 'each', qty: up(v.len / 0.45) } }] } },
+  gutter: { t: 'Guttering', d: 'Gutter lengths, unions and brackets.', inputs: [{ k: 'm', l: 'Gutter run', unit: 'm', def: 20 }, { k: 'down', l: 'Downpipes', def: 2 }, { k: 'h', l: 'Downpipe height', unit: 'm', def: 5 }],
+    out: v => { const g = up(v.m / 4); return [{ l: '4m gutter lengths', v: g, unit: '', add: { name: 'Gutter', size: '112mm half round 4m', unit: 'length', qty: g } }, { l: 'Unions', v: Math.max(0, g - 1), unit: '' }, { l: 'Brackets (1 every 0.9m)', v: up(v.m / 0.9) + 1, unit: '' }, { l: '2.5m downpipes', v: up(v.h / 2.5) * v.down, unit: '', add: { name: 'Downpipe', size: '68mm round 2.5m', unit: 'length', qty: up(v.h / 2.5) * v.down } }] } },
+  // Bricklayer
+  bricks: { t: 'Bricks and blocks', d: '60 bricks or 10 blocks a square metre, plus 5% for cuts and breakages.', inputs: [{ k: 'len', l: 'Wall length', unit: 'm', def: 6 }, { k: 'h', l: 'Wall height', unit: 'm', def: 2.4 }, { k: 'open', l: 'Doors and windows', unit: 'm²', def: 0 }, { k: 'skin', l: 'Wall', def: 'Brick', options: ['Brick', 'Block', 'Brick and block cavity'] }],
+    out: v => { const a = Math.max(0, v.len * v.h - v.open), br = v.skin === 'Block' ? 0 : up(a * 60 * 1.05), bl = v.skin === 'Brick' ? 0 : up(a * 10 * 1.05); const rows = [{ l: 'Wall area', v: r1(a), unit: 'm²' }]; if (br) rows.push({ l: 'Bricks', v: br, unit: '', add: { name: 'Facing bricks', size: 'Red multi', unit: 'each', qty: br } }); if (bl) rows.push({ l: 'Blocks', v: bl, unit: '', add: { name: 'Dense block', size: '100mm 7N', unit: 'each', qty: bl } }); if (br) rows.push({ l: 'Building sand (rough: 1t per 1,000 bricks)', v: r1(br / 1000), unit: 't' }); if (v.skin === 'Brick and block cavity') rows.push({ l: 'Wall ties (about 2.5 a m²)', v: up(a * 2.5), unit: '' }); return rows } },
+  pier: { t: 'Brick pier', d: 'Bricks in a square pier, 13 courses a metre.', inputs: [{ k: 'h', l: 'Height', unit: 'm', def: 1 }, { k: 'size', l: 'Pier', def: '1½ brick (337mm)', options: ['1 brick (215mm)', '1½ brick (337mm)', '2 brick (440mm)'] }],
+    out: v => { const per = { '1 brick (215mm)': 2, '1½ brick (337mm)': 4.5, '2 brick (440mm)': 8 }[v.size] || 4.5; const n = up(v.h * 13 * per * 1.05); return [{ l: 'Bricks (+5%)', v: n, unit: '', add: { name: 'Facing bricks', size: 'Red multi', unit: 'each', qty: n } }] } },
+  concrete: { t: 'Concrete', d: 'Volume for a slab or footing, and ballast and cement for a 1:5 mix by hand.', inputs: [{ k: 'l', l: 'Length', unit: 'm', def: 3 }, { k: 'w', l: 'Width', unit: 'm', def: 3 }, { k: 'd', l: 'Depth', unit: 'mm', def: 100 }],
+    out: v => { const m3 = v.l * v.w * v.d / 1000; return [{ l: 'Concrete', v: r2(m3), unit: 'm³' }, { l: 'Ballast (rough)', v: r1(m3 * 2), unit: 't', add: { name: 'Ballast', size: 'Bulk bag', unit: 'bag', qty: up(m3 * 2 / 0.85) } }, { l: 'Cement 25kg bags (rough)', v: up(m3 * 12), unit: '', add: { name: 'Cement', size: '25kg', unit: 'bag', qty: up(m3 * 12) } }] } },
+  // Plasterer
+  boards: { t: 'Plasterboard', d: 'Sheets for walls or a ceiling (2.4 × 1.2m), plus 10%.', inputs: [{ k: 'a', l: 'Area to board', unit: 'm²', def: 30 }],
+    out: v => { const n = up(v.a / 2.88 * 1.1); return [{ l: 'Sheets', v: n, unit: '', add: { name: 'Plasterboard', size: '12.5mm 2.4×1.2', unit: 'sheet', qty: n } }, { l: 'Drywall screws (about 30 a sheet)', v: n * 30, unit: '' }, { l: 'Scrim tape', v: up(v.a * 1.2), unit: 'm' }] } },
+  skim: { t: 'Skim coat', d: 'Multi-finish at about 10m² a 25kg bag (2mm).', inputs: [{ k: 'a', l: 'Area to skim', unit: 'm²', def: 40 }],
+    out: v => { const n = up(v.a / 10 * 1.05); return [{ l: 'Multi-finish bags', v: n, unit: '', add: { name: 'Multi-finish', size: '25kg', unit: 'bag', qty: n } }, { l: 'PVA (about 1L per 8m²)', v: up(v.a / 8), unit: 'L' }] } },
+  render: { t: 'Render', d: 'Bags of render for a wall: check the coverage on the bag.', inputs: [{ k: 'a', l: 'Wall area', unit: 'm²', def: 40 }, { k: 'cov', l: 'Coverage per bag', unit: 'm²', def: 1.5 }],
+    out: v => { const n = up(v.a / v.cov * 1.05); return [{ l: 'Render bags', v: n, unit: '', add: { name: 'Silicone render', size: '25kg white', unit: 'bag', qty: n } }, { l: 'Beads (perimeter, roughly)', v: up(Math.sqrt(v.a) * 4 / 2.5), unit: 'lengths' }] } },
+  // Carpenter
+  timber: { t: 'Timber lengths', d: 'How many lengths for a total run, plus 10% for cuts.', inputs: [{ k: 'm', l: 'Total timber run', unit: 'm', def: 40 }, { k: 'len', l: 'Length', unit: 'm', def: 3.6, options: [2.4, 3, 3.6, 4.2, 4.8] }],
+    out: v => { const n = up(v.m * 1.1 / v.len); return [{ l: 'Lengths', v: n, unit: '', add: { name: 'C24 joist', size: `47×100 ${v.len}m`, unit: 'length', qty: n } }] } },
+  joists: { t: 'Floor joists', d: 'Joists across a room at your centres.', inputs: [{ k: 'room', l: 'Room length (across the joists)', unit: 'm', def: 4 }, { k: 'span', l: 'Joist span', unit: 'm', def: 3.6 }, { k: 'c', l: 'Centres', unit: 'mm', def: 400, options: [300, 400, 600] }],
+    out: v => { const n = up(v.room / (v.c / 1000)) + 1; return [{ l: 'Joists', v: n, unit: '', add: { name: 'C24 joist', size: '47×200 4.8m', unit: 'length', qty: n } }, { l: 'Joist hangers (2 each)', v: n * 2, unit: '' }, { l: 'Floor area', v: r1(v.room * v.span), unit: 'm²' }, { l: '18mm T&G sheets (2.4 × 0.6)', v: up(v.room * v.span / 1.44 * 1.05), unit: '' }] } },
+  studwall: { t: 'Stud wall', d: 'Studs at 400mm centres, head and sole plates, one row of noggins.', inputs: [{ k: 'len', l: 'Wall length', unit: 'm', def: 4 }, { k: 'h', l: 'Wall height', unit: 'm', def: 2.4 }],
+    out: v => { const studs = up(v.len / 0.4) + 1, plates = up(v.len * 2 * 1.1 / 2.4), nog = up(v.len * 1.1 / 2.4), boards = up(v.len * v.h * 2 / 2.88 * 1.1); return [{ l: 'Studs', v: studs, unit: '', add: { name: 'CLS stud', size: '38×89 2.4m', unit: 'length', qty: studs + plates + nog } }, { l: 'Head and sole plates (2.4m)', v: plates, unit: '' }, { l: 'Noggins (2.4m)', v: nog, unit: '' }, { l: 'Plasterboard, both sides', v: boards, unit: 'sheets' }] } },
+  // Decorator
+  paint: { t: 'Paint', d: 'Emulsion at about 12m² a litre a coat.', inputs: [{ k: 'l', l: 'Room length', unit: 'm', def: 4 }, { k: 'w', l: 'Room width', unit: 'm', def: 3.5 }, { k: 'h', l: 'Wall height', unit: 'm', def: 2.4 }, { k: 'coats', l: 'Coats', def: 2, options: [1, 2, 3] }, { k: 'ceil', l: 'Ceiling too', def: 'Yes', options: ['Yes', 'No'] }],
+    out: v => { const walls = 2 * (v.l + v.w) * v.h, ceil = v.ceil === 'Yes' ? v.l * v.w : 0, lw = r1(walls * v.coats / 12), lc = r1(ceil * v.coats / 12); const rows = [{ l: 'Wall area', v: r1(walls), unit: 'm²' }, { l: 'Wall paint', v: lw, unit: 'L', add: { name: 'Emulsion', size: 'Matt white 5L', unit: 'tin', qty: up(lw / 5) } }]; if (ceil) rows.push({ l: 'Ceiling paint', v: lc, unit: 'L', add: { name: 'Emulsion', size: 'Matt white 2.5L', unit: 'tin', qty: up(lc / 2.5) } }); return rows } },
+  wallpaper: { t: 'Wallpaper', d: 'Standard rolls (10m × 0.53m), plus 10% for pattern matching.', inputs: [{ k: 'per', l: 'Room perimeter', unit: 'm', def: 15 }, { k: 'h', l: 'Wall height', unit: 'm', def: 2.4 }],
+    out: v => { const n = up(v.per * v.h / 5.3 * 1.1); return [{ l: 'Rolls', v: n, unit: '', add: { name: 'Wallpaper', size: 'Standard 10m', unit: 'roll', qty: n } }] } },
+  woodwork: { t: 'Woodwork', d: 'Gloss or satin for doors and skirting, about 16m² a litre.', inputs: [{ k: 'doors', l: 'Doors (both sides)', def: 4 }, { k: 'skirt', l: 'Skirting and architrave', unit: 'm', def: 40 }],
+    out: v => { const a = v.doors * 2 * 1.8 + v.skirt * 0.15, l = r1(a * 2 / 16); return [{ l: 'Area', v: r1(a), unit: 'm²' }, { l: 'Paint, 2 coats', v: l, unit: 'L', add: { name: 'Satinwood', size: 'White 750ml', unit: 'tin', qty: up(l / 0.75) } }] } },
+  // Tiler
+  tiles: { t: 'Tiles', d: 'Tiles for an area, plus 10% for cuts (15% for diagonal).', inputs: [{ k: 'a', l: 'Area', unit: 'm²', def: 8 }, { k: 'tw', l: 'Tile width', unit: 'mm', def: 300 }, { k: 'tl', l: 'Tile length', unit: 'mm', def: 600 }, { k: 'lay', l: 'Pattern', def: 'Straight', options: ['Straight', 'Diagonal'] }],
+    out: v => { const x = v.lay === 'Diagonal' ? 1.15 : 1.1, n = up(v.a * x / (v.tw * v.tl / 1e6)); return [{ l: 'Tiles', v: n, unit: '' }, { l: 'Area to order', v: r1(v.a * x), unit: 'm²', add: { name: 'Wall tile', size: `Porcelain ${v.tw}×${v.tl}`, unit: 'm²', qty: r1(v.a * x) } }] } },
+  adhesive: { t: 'Adhesive and grout', d: 'A rough guide: check the coverage on the bag for your trowel.', inputs: [{ k: 'a', l: 'Area', unit: 'm²', def: 8 }, { k: 'cov', l: 'Adhesive coverage per 20kg', unit: 'm²', def: 4 }],
+    out: v => { const ad = up(v.a / v.cov), gr = up(v.a / 5); return [{ l: 'Adhesive 20kg bags', v: ad, unit: '', add: { name: 'Tile adhesive', size: 'Rapid set flexible 20kg', unit: 'bag', qty: ad } }, { l: 'Grout 3kg bags (rough)', v: gr, unit: '', add: { name: 'Grout', size: 'White 3kg', unit: 'bag', qty: gr } }] } },
+  // Landscaper
+  paving: { t: 'Patio', d: 'Slabs plus 5%, a 100mm MOT base and a 50mm mortar bed.', inputs: [{ k: 'l', l: 'Length', unit: 'm', def: 5 }, { k: 'w', l: 'Width', unit: 'm', def: 4 }],
+    out: v => { const a = v.l * v.w; return [{ l: 'Paving to order (+5%)', v: r1(a * 1.05), unit: 'm²', add: { name: 'Paving slab', size: 'Indian sandstone', unit: 'm²', qty: r1(a * 1.05) } }, { l: 'MOT type 1 (100mm)', v: r1(a * 0.1 * 2.1), unit: 't', add: { name: 'MOT type 1', size: 'Bulk bag', unit: 'tonne', qty: r1(a * 0.1 * 2.1) } }, { l: 'Sharp sand for the bed (50mm)', v: r1(a * 0.05 * 1.6), unit: 't', add: { name: 'Sharp sand', size: 'Bulk bag', unit: 'tonne', qty: r1(a * 0.05 * 1.6) } }, { l: 'Cement 25kg (rough, 1:6 bed)', v: up(a * 0.05 * 1.6 * 1000 / 6 / 25), unit: 'bags' }] } },
+  fence: { t: 'Fence', d: '6ft (1.83m) panels with a post at each end.', inputs: [{ k: 'm', l: 'Fence length', unit: 'm', def: 15 }],
+    out: v => { const p = up(v.m / 1.83); return [{ l: 'Panels', v: p, unit: '', add: { name: 'Fence panel', size: '6×6 lap', unit: 'each', qty: p } }, { l: 'Posts', v: p + 1, unit: '', add: { name: 'Fence post', size: 'Concrete 8ft', unit: 'each', qty: p + 1 } }, { l: 'Gravel boards', v: p, unit: '' }, { l: 'Postcrete (2 bags a post)', v: (p + 1) * 2, unit: 'bags', add: { name: 'Postcrete', size: '20kg', unit: 'bag', qty: (p + 1) * 2 } }] } },
+  turf: { t: 'Turf and topsoil', d: 'Turf plus 5%, topsoil at your depth.', inputs: [{ k: 'a', l: 'Lawn area', unit: 'm²', def: 40 }, { k: 'd', l: 'Topsoil depth', unit: 'mm', def: 100 }],
+    out: v => [{ l: 'Turf (+5%)', v: up(v.a * 1.05), unit: 'm²', add: { name: 'Turf', size: 'Standard', unit: 'm²', qty: up(v.a * 1.05) } }, { l: 'Topsoil', v: r1(v.a * v.d / 1000 * 1.3), unit: 't', add: { name: 'Topsoil', size: 'Screened', unit: 'tonne', qty: r1(v.a * v.d / 1000 * 1.3) } }] },
+}
+
+export const TRADES = { builder, electrician, plumber, roofer, bricklayer, plasterer, carpenter, decorator, tiler, landscaper }
+export const TRADE = TRADES[(typeof import.meta !== 'undefined' && import.meta.env?.VITE_TRADE) || 'builder'] || builder
+export const P = TRADE.prefix
+export const calcsFor = t => t.calcs.map(k => ({ k, ...CALCS[k] })).filter(c => c.t)
+export const searchUrl = (m, q) => m[1] + encodeURIComponent(q)

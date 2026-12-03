@@ -1,12 +1,14 @@
+import { P, TRADE } from './trades'
 // Colour themes. The app was designed in greens with orange accents. To change the theme, every colour in the
 // style sheets is moved round the colour wheel: the greens towards the chosen main colour and the oranges towards
 // the chosen accent colour. Reds, ambers (urgency), blues, white and black are left alone.
 // The chosen theme lives in localStorage (THEME_KEY) so it's there before anything draws.
 
-export const THEME_KEY = 'st_theme'
+export const THEME_KEY = P + 'theme'
 
 // Built-in themes: main colour + accent colour
 export const THEMES = [
+  ...(TRADE.theme.k !== 'green' ? [TRADE.theme] : []),
   { k: 'green', l: 'Green & orange', main: '#2f7a57', accent: '#ff9f55' },
   { k: 'blue', l: 'Blue & yellow', main: '#2b5f9e', accent: '#f5c33b' },
   { k: 'navy', l: 'Navy & gold', main: '#26365e', accent: '#d8a93a' },
@@ -119,7 +121,7 @@ function paintSheets() {
 
 export function getTheme() {
   try { const t = JSON.parse(localStorage.getItem(THEME_KEY) || 'null'); if (t?.main && t?.accent) return t } catch { }
-  return { k: 'green', ...BASE }
+  return TRADE.theme
 }
 let watching = false
 export function applyTheme(t = getTheme()) {

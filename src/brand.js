@@ -1,7 +1,8 @@
 // The business name the owner picks in Settings (settings.business.name), used in the logo, page title and PDFs.
 import { get, useRecord } from './store'
 
-export const DEFAULT_NAME = 'My Builders'
+import { TRADE } from './trades'
+export const DEFAULT_NAME = TRADE.defaultName
 export const brandName = () => (get('settings')?.data?.business?.name || '').trim() || DEFAULT_NAME
 
 // Up to two letters for the little house logo, e.g. "Smith Building Services" -> "SB"

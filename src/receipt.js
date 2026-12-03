@@ -1,10 +1,11 @@
+import { TRADE } from './trades'
 // Read a receipt photo on the phone (no internet service needed) and pull out the total, VAT, shop and date.
 import { createWorker } from 'tesseract.js'
 
 let workerP = null
 function getWorker() {
   if (!workerP) {
-    const base = new URL('./ocr/', location.href).href
+    const base = new URL(TRADE.id === 'builder' ? './ocr/' : '../ocr/', location.href).href
     workerP = createWorker('eng', 1, {
       workerPath: base + 'worker.min.js',
       corePath: base,

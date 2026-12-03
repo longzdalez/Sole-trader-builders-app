@@ -1,11 +1,15 @@
-const CACHE = 'sole-work-v1';
+// The builders app lives at the site's root and each trade app in its own folder (built from the same code,
+// see vite.config.js). TRADE_ID and the names below are filled in for each trade at build time.
+const TRADE_ID = 'builder';
+const CACHE = 'sole-work-' + TRADE_ID + '-v2';
+const OTHER_APPS = ['electrician', 'plumber', 'roofer', 'bricklayer', 'plasterer', 'carpenter', 'decorator', 'tiler', 'landscaper'];
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k.startsWith('sole-work-')).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && (k.startsWith('sole-work-' + TRADE_ID + '-') || (TRADE_ID === 'builder' && k === 'sole-work-v1'))).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 function idbPut(files) {
@@ -34,6 +38,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // The builders app (at the root) leaves the trade apps' folders to their own service workers
+  if (TRADE_ID === 'builder' && OTHER_APPS.some(t => url.pathname.includes('/' + t + '/'))) return;
   // Network first for the page and config so updates arrive; cache first for hashed assets.
   const isShell = e.request.mode === 'navigate' || url.pathname.endsWith('config.js');
   if (isShell) {

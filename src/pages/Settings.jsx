@@ -1,3 +1,4 @@
+import { P } from '../trades'
 import { useRef, useState } from 'react'
 import { put, useRecord, signIn, signUp } from '../store'
 import { Icon, TopBar, Field } from '../ui'
@@ -32,8 +33,8 @@ function RemindersCard() {
 
 export function applyDisplay() {
   const c = document.documentElement.classList
-  c.toggle('big-text', localStorage.getItem('st_big') === '1')
-  c.toggle('contrast', localStorage.getItem('st_contrast') === '1')
+  c.toggle('big-text', localStorage.getItem(P + 'big') === '1')
+  c.toggle('contrast', localStorage.getItem(P + 'contrast') === '1')
 }
 
 function Toggle({ k, label, sub }) {
@@ -90,7 +91,7 @@ function ThemeCard() {
       </div>
       <div className="two">
         <button className="btn orange" onClick={() => pick(randomTheme())}>Surprise me</button>
-        <button className="btn ghost" onClick={() => pick(THEMES[0])}>Back to green</button>
+        <button className="btn ghost" onClick={() => pick(THEMES[0])}>Back to {THEMES[0].l.split(' ')[0].toLowerCase()}</button>
       </div>
     </section>
   )
@@ -179,8 +180,8 @@ export default function Settings() {
 
         <section className="card">
           <div className="card-head"><h2>Easier to read</h2></div>
-          <Toggle k="st_big" label="Bigger text" sub="Makes everything a bit larger" />
-          <Toggle k="st_contrast" label="Stronger contrast" sub="Darker text and outlines, easier in sunlight" />
+          <Toggle k={P + 'big'} label="Bigger text" sub="Makes everything a bit larger" />
+          <Toggle k={P + 'contrast'} label="Stronger contrast" sub="Darker text and outlines, easier in sunlight" />
         </section>
 
         <section className="card">

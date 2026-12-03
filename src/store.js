@@ -1,12 +1,13 @@
+import { P, TRADE } from './trades'
 // Local-first data store. Every piece of data is a "record":
 // { id, kind, job_id, data, deleted, updated_at }
 // Records live in localStorage and, when Supabase is set up, sync live between phones.
 import { createClient } from '@supabase/supabase-js'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
-const LS_RECORDS = 'st_records'
-const LS_PENDING = 'st_pending'
-const LS_SYNC = 'st_last_sync'
+const LS_RECORDS = P + 'records'
+const LS_PENDING = P + 'pending'
+const LS_SYNC = P + 'last_sync'
 
 const cfg = window.APP_CONFIG || {}
 export const cloudEnabled = !!(cfg.supabaseUrl && cfg.supabaseKey)
@@ -206,7 +207,7 @@ export async function signOut() { await supabase.auth.signOut() }
 // Cloud: Supabase Storage bucket "docs". Local only: IndexedDB.
 function idb() {
   return new Promise((res, rej) => {
-    const q = indexedDB.open('sole-files', 1)
+    const q = indexedDB.open(TRADE.idb + '-files', 1)
     q.onupgradeneeded = () => q.result.createObjectStore('files')
     q.onsuccess = () => res(q.result); q.onerror = rej
   })
@@ -220,7 +221,7 @@ async function idbDo(mode, fn) {
 }
 
 // Files waiting to go up to the cloud (saved offline, signed out, or from before sync was switched on)
-const LS_FILES = 'st_files_pending', LS_FILES_SEEDED = 'st_files_seeded'
+const LS_FILES = P + 'files_pending', LS_FILES_SEEDED = P + 'files_seeded'
 let filesPending = load(LS_FILES, {})
 const saveFilesPending = () => localStorage.setItem(LS_FILES, JSON.stringify(filesPending))
 async function uploadOne(path, blob) {
@@ -278,7 +279,7 @@ export async function deleteFile(path) {
 // Files shared into the app from WhatsApp / email via the Android share menu
 export async function takeSharedFiles() {
   return new Promise(res => {
-    const q = indexedDB.open('sole-shared', 1)
+    const q = indexedDB.open(TRADE.idb + '-shared', 1)
     q.onupgradeneeded = () => q.result.createObjectStore('shared', { autoIncrement: true })
     q.onsuccess = () => {
       const tx = q.result.transaction('shared', 'readwrite'); const st = tx.objectStore('shared')
@@ -301,7 +302,7 @@ export function useOnline() {
 }
 
 // ---- backup & restore ----
-const LS_BACKUP = 'st_last_backup'
+const LS_BACKUP = P + 'last_backup'
 export const lastBackup = () => localStorage.getItem(LS_BACKUP) || ''
 
 const blobToDataUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b) })

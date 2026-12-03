@@ -4,7 +4,7 @@ name: Publish app
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'public/**', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', '.github/workflows/deploy.yml']
+    paths: ['src/**', 'public/**', 'scripts/**', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', '.github/workflows/deploy.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,7 +21,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx vite build
+      - run: bash scripts/build-all.sh
       - name: Push the built app to gh-pages
         run: |
           cd dist

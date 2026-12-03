@@ -11,6 +11,15 @@ This copy is the **one-person (sole trader) version** of the BP Builders app, ma
 - **Android app (Google Play):** `.github/workflows/android.yml` builds a Trusted Web Activity with Bubblewrap from `android/twa-manifest.json` and pushes an *unsigned* `.aab` to the `android-build` branch. It's signed with the owner's upload key (kept off GitHub) using `jarsigner`. For an update: bump `appVersionCode` and `appVersionName` in `android/twa-manifest.json`. Package id `io.github.longzdalez.soletraderbuilders`.
 - **Privacy policy:** `public/privacy.html` (needed for the Play listing).
 
+## Trade apps (3 Dec 2026)
+
+One code base, one app per trade. `src/trades.js` holds a **trade pack** for each: name, default business name, colours, icon glyph, header pattern, storage prefix, materials catalogue (items with sizes and usual amounts), merchants for price look-ups, and calculators.
+- **Build:** `scripts/build-all.sh` builds the builders app at the site root and each trade into `dist/<trade>/` (`VITE_TRADE=<trade> npx vite build --outDir dist/<trade>`). `vite.config.js` writes each trade's icons, manifest, service worker names and privacy page. Trades share the root's receipt-reader files (`../ocr/`).
+- **Links:** `https://longzdalez.github.io/Sole-trader-builders-app/<trade>/` for electrician, plumber, roofer, bricklayer, plasterer, carpenter (Joiner), decorator, tiler, landscaper.
+- **Storage:** each trade has its own localStorage prefix (`el_`, `pl_`, `rf_`...) and IndexedDB names, so apps on the same site never share data. The builders app keeps `st_`. Each service worker only clears its own caches, and the root one ignores the trade folders.
+- **Trade tools (all apps):** `src/pages/Tools.jsx`: Quick add picker (category, item, size, amount stepper, price; on Materials folders and Price a job), Price book (`price` records, favourites, merchant search buttons), Price a job (`estimate` records: materials + markup + labour + VAT, then Make a quote or put materials on a job), Calculators (from the trade pack; results can be added to a price).
+- **Look:** `src/tradeLook.js` puts a faint pattern for the trade behind the headers (not in the builders app).
+
 Everything below is the original partnership handover; the parts about two owners and the Money centre's who-owes-who no longer apply.
 
 ---

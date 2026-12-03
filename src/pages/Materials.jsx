@@ -1,3 +1,5 @@
+import { PickerSheet } from './Tools'
+import { amountText, TRADE } from '../trades'
 import { useRef, useState, useEffect } from 'react'
 import { put, update, remove, removeDeep, removeWithUndo, useRecord, useList, list } from '../store'
 import { Icon, Sheet, Field, Empty, useLongPress, MonthCalendar, UrgencyPicker, UrgencyDot, confirmDelete, PromptSheet, SwipeRow, Suggest } from '../ui'
@@ -99,7 +101,7 @@ export default function Materials({ id }) {
         <MonthCalendar items={items} month={month} setMonth={setMonth} onDay={setDay} />
         <p className="hint">Swipe left or right to change month. Tap a day to see what's needed.</p>
       </Sheet>
-      <PromptSheet open={naming} onClose={() => setNaming(false)} title="New folder" label="Folder name" placeholder="e.g. Joinery, Electrics, Plumbing"
+      <PromptSheet open={naming} onClose={() => setNaming(false)} title="New folder" label="Folder name" placeholder={TRADE.folderIdeas}
         saveLabel="Create folder" onSave={n => put('folder', { name: n || 'New folder', order: folders.length }, { job_id: id })} />
       <DayList date={day} jobId={id} items={items.filter(i => i.date === day)} onClose={() => setDay(null)} />
 
@@ -244,6 +246,9 @@ export function Folder({ id, fid }) {
   const all = useList('material')
   const [focusId, setFocusId] = useState(null)
   const [ordering, setOrdering] = useState(false)
+  const [picking, setPicking] = useState(false)
+  // Quick add: pick from the trade's catalogue with sizes, amounts and prices
+  const quickAdd = l => put('material', { folder_id: fid, text: [l.name, l.size].filter(Boolean).join(' '), qty: l.unit === 'each' ? String(l.qty) : amountText(l.qty, l.unit), supplier: l.supplier || '', price: l.price ? +(l.qty * l.price).toFixed(2) : '', date: '', urgency: '', done: false, order: list('material', r => r.data.folder_id === fid).length }, { job_id: id })
   const add = () => {
     const r = put('material', { folder_id: fid, text: '', date: '', urgency: '', done: false, order: rows.length }, { job_id: id })
     setFocusId(r.id)
@@ -266,10 +271,14 @@ export function Folder({ id, fid }) {
           <span className="urg-col">Urgency</span>
         </div>
         {sorted.map(m => <MaterialRow key={m.id} m={m} autoFocus={m.id === focusId} onEnter={add} />)}
-        <button className="add-line" onClick={add}><Icon name="plus" size={18} /> Add item</button>
+        <div className="add-two">
+          <button className="add-line quick" onClick={() => setPicking(true)}><Icon name="plus" size={18} /> Quick add</button>
+          <button className="add-line" onClick={add}><Icon name="edit" size={18} /> Type it</button>
+        </div>
       </div>
       <p className="hint">Tick an item once it's ordered. Hold an item to edit or delete it. Tap the colour box for urgency, quantity, supplier and price.</p>
       {ordering && <OrderSheet job={job} folder={folder} rows={rows} onClose={() => setOrdering(false)} />}
+      <PickerSheet open={picking} onClose={() => setPicking(false)} onAdd={quickAdd} title={`Add to ${folder?.data.name || 'list'}`} addLabel="Add" />
     </JobShell>
   )
 }

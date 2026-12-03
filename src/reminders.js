@@ -1,11 +1,12 @@
+import { P, TRADE } from './trades'
 // Phone notifications: urgent things due within 2 days, and to-do reminders at the time picked (data.remind = 'YYYY-MM-DDTHH:MM').
 // Shown when the app is open (to-do reminders right on time), and on Android Chrome (installed app) by a background check
 // that runs a few times a day at most. A web app can't wake a phone at an exact time when it's fully closed.
 import { list, subscribe } from './store'
 import { today, parseYmd, ymd, shortDate } from './util'
 
-const LS_ON = 'st_notify'
-const LS_SENT = 'st_notified'
+const LS_ON = P + 'notify'
+const LS_SENT = P + 'notified'
 export const remindersOn = () => localStorage.getItem(LS_ON) === '1' && 'Notification' in window && Notification.permission === 'granted'
 export const canNotify = () => 'Notification' in window && 'serviceWorker' in navigator
 
@@ -33,7 +34,7 @@ export function dueReminders() {
 }
 
 // On-screen pop-ups for to-do reminders that come due while the app is open (a web app can't put a pop-up over a locked phone)
-const LS_POP = 'st_popped'
+const LS_POP = P + 'popped'
 let popQueue = []
 const popListeners = new Set()
 const emitPops = () => popListeners.forEach(f => f(popQueue))
@@ -61,7 +62,7 @@ function popAlarms(items) {
 // Keep a copy where the background check can see it
 function saveForBackground(items) {
   try {
-    const q = indexedDB.open('sole-reminders', 1)
+    const q = indexedDB.open(TRADE.idb + '-reminders', 1)
     q.onupgradeneeded = () => q.result.createObjectStore('kv')
     q.onsuccess = () => { const tx = q.result.transaction('kv', 'readwrite'); tx.objectStore('kv').put(items, 'due') }
   } catch { }

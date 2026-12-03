@@ -22,12 +22,14 @@ import CashFlowPage from './pages/CashFlow'
 import MoneyCentre from './pages/MoneyCentre'
 import Help from './pages/Help'
 import Accounts from './pages/Accounts'
+import { PriceBook, Estimates, Estimate, Calculators } from './pages/Tools'
 import Share from './pages/Share'
 import VoiceButton from './Voice'
 import { Logo, UndoBar } from './ui'
 import { startReminders } from './reminders'
 import AlarmPopup from './AlarmPopup'
 import { applyTheme } from './theme'
+import { applyTradeLook } from './tradeLook'
 // Loaded after every page so the slick look sits on top
 import './theme3d.css'
 import './quick-colours.css'
@@ -71,6 +73,9 @@ function App() {
   else if (r[0] === 'money') page = <MoneyCentre />
   else if (r[0] === 'help') page = <Help />
   else if (r[0] === 'accounts') page = <Accounts />
+  else if (r[0] === 'pricebook') page = <PriceBook />
+  else if (r[0] === 'price') page = r[1] ? <Estimate eid={r[1]} /> : <Estimates />
+  else if (r[0] === 'calc') page = <Calculators to={new URLSearchParams(location.hash.split('?')[1] || '').get('to')} />
   else if (r[0] === 'finished') page = <FinishedJobs />
   else page = <Home />
   return <>
@@ -83,6 +88,7 @@ function App() {
 
 applyDisplay()
 applyTheme()
+applyTradeLook()
 initCloud()
 keepStorage()
 startReminders()

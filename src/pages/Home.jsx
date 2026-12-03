@@ -1,3 +1,5 @@
+import { TradeToolsCard } from './Tools'
+import { P } from '../trades'
 import { tc } from '../theme'
 import { useEffect, useRef, useState } from 'react'
 import { put, update, removeDeep, useList, useStatus, useVersion, cloudEnabled, list, get } from '../store'
@@ -233,7 +235,7 @@ function JobRow({ job, onLong }) {
 // Everything that needs attention across every job
 // Getting started: "Make the app yours" (name, colours) and "How to use the app". Each has a Done button to close it;
 // once either is closed, a small ? button at the top of the home page brings them both back. Saved on this phone.
-const SETUP_KEY = 'st_setup_done'
+const SETUP_KEY = P + 'setup_done'
 const readSetup = () => { try { return JSON.parse(localStorage.getItem(SETUP_KEY) || '{}') || {} } catch { return {} } }
 function GettingStarted({ done, onDone }) {
   const cards = [
@@ -309,6 +311,7 @@ export default function Home() {
   return (
     <div className="page home-screen">
       <header className="home-hero">
+        <div className="hero-pattern" aria-hidden="true" />
         <div className="hh-top">
           <Logo />
           {(setupDone.yours || setupDone.help) && <button className="hh-btn" onClick={showSetup} aria-label="Show Make the app yours and How to use the app again"><Icon name="help" size={21} /></button>}
@@ -331,6 +334,7 @@ export default function Home() {
           <button onClick={() => setPage(1)}><span className="q-ic white"><Icon name="check" size={24} /></span>To-do</button>
           <button onClick={() => setJobList(true)} aria-label="Job list"><span className="q-ic green"><Icon name="folder" size={24} /></span>Jobs</button>
         </div>
+        <TradeToolsCard />
         <button className="card help-link acc-entry" onClick={() => nav('/accounts')}>
           <span className="q-ic orange"><Icon name="invoice" size={22} /></span>
           <span><b>Tax & accounts</b><br /><span className="small muted">HMRC, Making Tax Digital, Xero, QuickBooks</span></span>
