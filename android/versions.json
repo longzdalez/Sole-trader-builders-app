@@ -1,0 +1,11 @@
+{
+  "electrician": { "code": 1, "name": "1.0.0" },
+  "plumber": { "code": 1, "name": "1.0.0" },
+  "roofer": { "code": 1, "name": "1.0.0" },
+  "bricklayer": { "code": 1, "name": "1.0.0" },
+  "plasterer": { "code": 1, "name": "1.0.0" },
+  "carpenter": { "code": 1, "name": "1.0.0" },
+  "decorator": { "code": 1, "name": "1.0.0" },
+  "tiler": { "code": 1, "name": "1.0.0" },
+  "landscaper": { "code": 1, "name": "1.0.0" }
+}

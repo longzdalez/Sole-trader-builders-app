@@ -1,20 +1,26 @@
 # Builds the Android app (for Google Play) from the live website, using Google's Bubblewrap tool.
 # The app is a "Trusted Web Activity": an Android wrapper that opens the website full screen.
 # Settings for the app (name, package id, version) are in android/twa-manifest.json.
-# Output: an unsigned .aab pushed to the android-build branch. It's signed afterwards with the
+# Builds the builders app plus one app per trade (settings from src/trades.js via scripts/twa-manifest.mjs;
+# versions in android/versions.json).
+# Output: unsigned .aab files pushed to the android-build branch. It's signed afterwards with the
 # owner's upload key (kept off GitHub), then uploaded to Google Play.
 # To release an update to Play: bump appVersionCode (and appVersionName) in android/twa-manifest.json.
 name: Build Android app
 on:
   push:
     branches: [main]
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'scripts/twa-manifest.mjs', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   android:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [builder, electrician, plumber, roofer, bricklayer, plasterer, carpenter, decorator, tiler, landscaper]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -29,7 +35,8 @@ jobs:
           npm i -g @bubblewrap/cli@1
           mkdir -p ~/.bubblewrap
           echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_HOME\"}" > ~/.bubblewrap/config.json
-          mkdir -p twa && cp android/twa-manifest.json twa/
+          mkdir -p twa
+          if [ "${{ matrix.app }}" = builder ]; then cp android/twa-manifest.json twa/; else node scripts/twa-manifest.mjs ${{ matrix.app }} > twa/twa-manifest.json; fi
           cd twa
           yes | bubblewrap update --skipVersionUpgrade --manifest=./twa-manifest.json
       - name: Build the app bundle
@@ -39,12 +46,23 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           ./gradlew bundleRelease --no-daemon -q
           ls -la app/build/outputs/bundle/release/
-      - name: Push the bundle to the android-build branch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aab-${{ matrix.app }}
+          path: twa/app/build/outputs/bundle/release/*.aab
+  publish:
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: aabs
+      - name: Push the bundles to the android-build branch
         run: |
-          mkdir out && cp twa/app/build/outputs/bundle/release/*.aab out/app-release-unsigned.aab
-          cp android/twa-manifest.json out/
+          mkdir out
+          for d in aabs/aab-*; do app=${d#aabs/aab-}; cp $d/*.aab out/$app-unsigned.aab; done
           cd out
           git init -q -b android-build
           git add -A
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Android build ${GITHUB_SHA::7}"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Android builds ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" android-build
