@@ -1,5 +1,5 @@
 import { P } from '../trades'
-import { useRef, useState } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { put, useRecord, signIn, signUp } from '../store'
 import { Icon, TopBar, Field } from '../ui'
 import { nav, back } from '../router'
@@ -7,6 +7,8 @@ import { BackupCard } from '../Backup'
 import { accountantCsv } from './Money'
 import { shareOrDownload } from '../files'
 import { THEMES, getTheme, saveTheme, randomTheme } from '../theme'
+import { TRADE_LIST, setMyTrades, setActiveTrade } from '../trades'
+import { useTrade } from '../useTrade'
 import { useBrand, DEFAULT_NAME } from '../brand'
 import { canNotify, remindersOn, enableReminders, disableReminders } from '../reminders'
 
@@ -72,15 +74,41 @@ function AccountantCard() {
 }
 
 
+// The trades you do. Tick as many as you like; switch between them from the home page.
+function TradesCard() {
+  const { trade, mine } = useTrade()
+  const ids = mine.map(t => t.id)
+  const toggle = id => {
+    if (ids.includes(id)) { if (ids.length === 1) return alert('Keep at least one trade.'); setMyTrades(ids.filter(x => x !== id)) }
+    else setMyTrades([...ids, id])
+  }
+  return (
+    <section className="card">
+      <div className="card-head"><h2>Your trades</h2></div>
+      <p className="small muted" style={{ marginTop: 0 }}>Tick every trade you do. Each one has its own colours, materials, calculators and shops. Switch between them from the top of the home page.</p>
+      <div className="trade-grid">{TRADE_LIST.map(t => {
+        const on = ids.includes(t.id)
+        return <button key={t.id} className={'trade-tile' + (on ? ' on' : '')} style={{ '--tc': t.theme.main, '--ta': t.theme.accent }} onClick={() => toggle(t.id)} aria-pressed={on}>
+          <span className="trade-sw"><i /><i /></span><b>{t.label}</b>{on && <Icon name="check" size={18} stroke={3} />}
+        </button>
+      })}</div>
+      {mine.length > 1 && <><h3 className="sub-h">Working in now</h3>
+        <div className="pk-presets">{mine.map(t => <button key={t.id} className={'chip' + (t.id === trade.id ? ' on' : '')} onClick={() => setActiveTrade(t.id)}>{t.label}</button>)}</div></>}
+    </section>
+  )
+}
+
 // Pick the colours for the whole app: a ready-made theme, your own two colours, or a random pair
 function ThemeCard() {
+  const { trade, mine } = useTrade()
   const [t, setT] = useState(getTheme())
+  useEffect(() => { setT(getTheme()) }, [trade.id])
   const pick = th => { setT(th); saveTheme(th) }
   const Swatch = ({ th }) => <span className="th-sw"><i style={{ background: th.main }} /><i style={{ background: th.accent }} /></span>
   return (
     <section className="card theme-card">
       <div className="card-head"><h2>Colours</h2></div>
-      <p className="small muted" style={{ marginTop: 0 }}>Change the colour of the whole app. Pick a theme, choose your own two colours, or tap Surprise me.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>{mine.length > 1 ? <>These are the colours for <b>{trade.label}</b>. Each of your trades keeps its own. </> : 'Change the colour of the whole app. '}Pick a theme, choose your own two colours, or tap Surprise me.</p>
       <div className="th-grid">
         {THEMES.map(th => <button key={th.k} className={'th-btn' + (t.k === th.k ? ' on' : '')} onClick={() => pick(th)}><Swatch th={th} /><span>{th.l}</span></button>)}
       </div>
@@ -91,7 +119,7 @@ function ThemeCard() {
       </div>
       <div className="two">
         <button className="btn orange" onClick={() => pick(randomTheme())}>Surprise me</button>
-        <button className="btn ghost" onClick={() => pick(THEMES[0])}>Back to {THEMES[0].l.split(' ')[0].toLowerCase()}</button>
+        <button className="btn ghost" onClick={() => pick(trade.theme)}>Back to {trade.label.toLowerCase()} colours</button>
       </div>
     </section>
   )
@@ -172,6 +200,7 @@ export default function Settings() {
           <span><b>How to use the app</b><br /><span className="small muted">Simple steps for everything</span></span>
           <Icon name="right" size={20} />
         </button>
+        <TradesCard />
         <YourBusinessCard />
         <ThemeCard />
         <BackupCard />

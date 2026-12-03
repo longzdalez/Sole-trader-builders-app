@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Builds the builders app at dist/ and every trade app into its own folder, dist/<trade>/.
-# Each trade app is the same code with its own trade pack (src/trades.js).
+# Builds the app (all trades are inside the one app now: Settings -> Your trades).
+# A single-trade app can still be built with: VITE_TRADE=<trade> npx vite build --outDir dist/<trade>
 set -e
 npx vite build
-for t in electrician plumber roofer bricklayer plasterer carpenter decorator tiler landscaper; do
-  VITE_TRADE=$t npx vite build --outDir dist/$t --emptyOutDir
-done

@@ -1,6 +1,6 @@
-// A faint pattern for each trade behind the green (theme-coloured) headers: circuit lines for electricians,
-// bricks for bricklayers, and so on. The builders app keeps its plain headers.
-import { TRADE } from './trades'
+// A faint pattern for the trade you're in behind the (theme-coloured) headers: circuit lines for electrics,
+// bricks for brickwork, and so on. General building keeps its plain headers. Changes when you switch trade.
+import { activeTrade } from './trades'
 
 const S = 'stroke="white" stroke-opacity="0.16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
 const PATTERNS = {
@@ -15,14 +15,18 @@ const PATTERNS = {
   leaves: `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><g ${S}><path d="M20 60c0-22 16-34 34-34 0 22-14 34-34 34zM20 60l22-22"/><path d="M62 86c0-12 9-20 20-20 0 12-8 20-20 20z"/></g></svg>`,
 }
 
+let el = null
 export function applyTradeLook() {
-  if (TRADE.id === 'builder') return
-  const svg = PATTERNS[TRADE.pattern]
-  if (!svg) return
+  if (!el) {
+    el = document.createElement('style')
+    el.id = 'trade-look'
+    document.head.appendChild(el)
+    window.addEventListener('tradechange', applyTradeLook)
+  }
+  const svg = PATTERNS[activeTrade().pattern]
+  if (activeTrade().id === 'builder' || !svg) { el.textContent = ''; return }
   const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
-  const st = document.createElement('style')
-  st.textContent = `.home-hero > .hero-pattern { position: absolute; inset: 0; z-index: 0; background: ${url} repeat; background-size: auto; pointer-events: none; }
+  el.textContent = `.home-hero > .hero-pattern { position: absolute; inset: 0; z-index: 0; background: ${url} repeat; background-size: auto; pointer-events: none; }
 .topbar::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: ${url} repeat; pointer-events: none; }
 .topbar > * { position: relative; z-index: 1; }`
-  document.head.appendChild(st)
 }

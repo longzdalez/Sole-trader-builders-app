@@ -321,8 +321,33 @@ const CALCS = {
     out: v => [{ l: 'Turf (+5%)', v: up(v.a * 1.05), unit: 'm²', add: { name: 'Turf', size: 'Standard', unit: 'm²', qty: up(v.a * 1.05) } }, { l: 'Topsoil', v: r1(v.a * v.d / 1000 * 1.3), unit: 't', add: { name: 'Topsoil', size: 'Screened', unit: 'tonne', qty: r1(v.a * v.d / 1000 * 1.3) } }] },
 }
 
+// What each trade is called inside the one app
+const LABELS = { builder: 'General building', electrician: 'Electrics', plumber: 'Plumbing & heating', roofer: 'Roofing', bricklayer: 'Brickwork', plasterer: 'Plastering', carpenter: 'Carpentry & joinery', decorator: 'Decorating', tiler: 'Tiling', landscaper: 'Landscaping' }
+for (const t of [builder, electrician, plumber, roofer, bricklayer, plasterer, carpenter, decorator, tiler, landscaper]) t.label = LABELS[t.id]
 export const TRADES = { builder, electrician, plumber, roofer, bricklayer, plasterer, carpenter, decorator, tiler, landscaper }
 export const TRADE = TRADES[(typeof import.meta !== 'undefined' && import.meta.env?.VITE_TRADE) || 'builder'] || builder
 export const P = TRADE.prefix
 export const calcsFor = t => t.calcs.map(k => ({ k, ...CALCS[k] })).filter(c => c.t)
 export const searchUrl = (m, q) => m[1] + encodeURIComponent(q)
+
+// ---------------- Which trades you do, and the one you're working in now ----------------
+// One app can cover any mix of trades (Settings → Your trades). The trade you're in sets the colours, the
+// header pattern, the materials catalogue, the calculators and the shops. Saved on this phone.
+export const TRADE_LIST = Object.values(TRADES)
+const K_TRADES = P + 'trades', K_ACTIVE = P + 'trade'
+const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d } catch { return d } }
+export function myTrades() {
+  const ids = read(K_TRADES, [TRADE.id]).filter(id => TRADES[id])
+  return (ids.length ? ids : [TRADE.id]).map(id => TRADES[id])
+}
+export function activeTrade() {
+  const mine = myTrades(), id = read(K_ACTIVE, mine[0].id)
+  return mine.find(t => t.id === id) || mine[0]
+}
+const changed = () => window.dispatchEvent(new Event('tradechange'))
+export function setActiveTrade(id) { try { localStorage.setItem(K_ACTIVE, JSON.stringify(id)) } catch { } changed() }
+export function setMyTrades(ids) {
+  const keep = ids.filter(id => TRADES[id])
+  try { localStorage.setItem(K_TRADES, JSON.stringify(keep.length ? keep : [TRADE.id])) } catch { }
+  if (!keep.includes(activeTrade().id) && keep.length) setActiveTrade(keep[0]); else changed()
+}

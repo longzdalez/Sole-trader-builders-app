@@ -10,7 +10,8 @@ import { put, update, remove, useList, list, useRecord } from '../store'
 import { Icon, Sheet, TopBar, Empty, confirmDelete } from '../ui'
 import { nav, back } from '../router'
 import { money, num, today, shortDate } from '../util'
-import { TRADE, AMOUNTS, amountText, calcsFor, searchUrl, perUnit } from '../trades'
+import { AMOUNTS, amountText, calcsFor, searchUrl, perUnit, activeTrade } from '../trades'
+import { useTrade } from '../useTrade'
 import { newInvoice } from './Invoices'
 
 const uid = () => Math.random().toString(36).slice(2, 9)
@@ -40,7 +41,7 @@ function Stepper({ value, onChange, step = 1 }) {
 
 function MerchantButtons({ q }) {
   return <div className="merchants">
-    {TRADE.merchants.map(m => <a key={m[0]} className="merchant" href={searchUrl(m, q)} target="_blank" rel="noopener noreferrer"><Icon name="search" size={15} /> {m[0]}</a>)}
+    {activeTrade().merchants.map(m => <a key={m[0]} className="merchant" href={searchUrl(m, q)} target="_blank" rel="noopener noreferrer"><Icon name="search" size={15} /> {m[0]}</a>)}
   </div>
 }
 
@@ -56,7 +57,11 @@ export function PickerSheet({ open, onClose, onAdd, title = 'Add materials', add
   const [custom, setCustom] = useState(null)   // { name, unit }
   const [added, setAdded] = useState([])
   const favs = useList('price', r => r.data.fav).sort((a, b) => (b.data.date || '').localeCompare(a.data.date || ''))
+  const { trade, mine } = useTrade()
+  const [tid, setTid] = useState(null)
   if (!open) return null
+  // Which trade's catalogue: the one you're in, or another of your trades picked with the tabs
+  const T = mine.find(t => t.id === tid) || trade
   const reset = () => { setCat(null); setItem(null); setSize(null); setQty(1); setPrice(''); setSupplier(''); setSearch(''); setCustom(null) }
   const close = () => { reset(); setAdded([]); onClose() }
   const pickItem = it => { setItem(it); setSize(null); if (it[2].length === 1) chooseSize(it, it[2][0]) }
@@ -78,7 +83,7 @@ export function PickerSheet({ open, onClose, onAdd, title = 'Add materials', add
     // Back to the same category, ready for the next thing
     setItem(null); setSize(null); setQty(1); setPrice(''); setSupplier(''); setCustom(null)
   }
-  const all = TRADE.catalogue.flatMap(c => c.i.map(it => ({ it, c: c.c })))
+  const all = mine.flatMap(t => t.catalogue).flatMap(c => c.i.map(it => ({ it, c: c.c })))
   const found = search.trim().length > 1 ? all.filter(x => x.it[0].toLowerCase().includes(search.trim().toLowerCase()) || x.it[2].some(s => s.toLowerCase().includes(search.trim().toLowerCase()))) : []
   const unit = item ? item[1] : custom?.unit
   const amts = item ? (item[3] || AMOUNTS[item[1]] || [1]) : AMOUNTS[custom?.unit || 'each']
@@ -94,14 +99,15 @@ export function PickerSheet({ open, onClose, onAdd, title = 'Add materials', add
       {/* Step 1: favourites, search and categories */}
       {!cat && !item && !custom && <>
         <input className="pk-search" placeholder="Search, e.g. cable, socket, 2.5" value={search} onChange={e => setSearch(e.target.value)} />
-        {found.length > 0 && <div className="pk-list">{found.slice(0, 12).map(({ it, c }) => <button key={c + it[0]} className="pk-row" onClick={() => { setCat(TRADE.catalogue.find(x => x.c === c)); pickItem(it) }}><b>{it[0]}</b><span>{c}</span></button>)}</div>}
+        {found.length > 0 && <div className="pk-list">{found.slice(0, 12).map(({ it, c }) => <button key={c + it[0]} className="pk-row" onClick={() => { setCat(mine.flatMap(t => t.catalogue).find(x => x.c === c)); pickItem(it) }}><b>{it[0]}</b><span>{c}</span></button>)}</div>}
         {!search && favs.length > 0 && <>
           <h3 className="pk-h"><Icon name="star" size={16} /> Your favourites</h3>
           <div className="pk-favs">{favs.slice(0, 8).map(f => <button key={f.id} className="pk-fav" onClick={() => pickFav(f)}><b>{label(f.data)}</b><span>{money(f.data.price)} {perUnit(f.data.unit)}</span></button>)}</div>
         </>}
         {!search && <>
+          {mine.length > 1 && <div className="pk-trades">{mine.map(t => <button key={t.id} className={'chip' + (T.id === t.id ? ' on' : '')} onClick={() => setTid(t.id)}><i style={{ background: t.theme.main }} />{t.label}</button>)}</div>}
           <h3 className="pk-h">Pick a type</h3>
-          <div className="pk-grid">{TRADE.catalogue.map(c => <button key={c.c} className="pk-tile" onClick={() => setCat(c)}><b>{c.c}</b><span>{c.i.length} items</span></button>)}
+          <div className="pk-grid">{T.catalogue.map(c => <button key={c.c} className="pk-tile" onClick={() => setCat(c)}><b>{c.c}</b><span>{c.i.length} items</span></button>)}
             <button className="pk-tile other" onClick={() => setCustom({ name: '', unit: 'each' })}><b>Something else</b><span>Type it in</span></button></div>
         </>}
       </>}
@@ -336,7 +342,10 @@ function Calc({ c, onAdd }) {
 }
 
 export function Calculators({ to }) {
-  const calcs = calcsFor(TRADE)
+  const { trade, mine } = useTrade()
+  // The trade you're in first, then your other trades; each calculator once
+  const seen = new Set()
+  const groups = [trade, ...mine.filter(t => t.id !== trade.id)].map(t => ({ t, calcs: calcsFor(t).filter(c => !seen.has(c.k) && seen.add(c.k)) })).filter(g => g.calcs.length)
   const [msg, setMsg] = useState('')
   const target = useRecord(to)
   const onAdd = a => {
@@ -348,11 +357,14 @@ export function Calculators({ to }) {
     setTimeout(() => setMsg(''), 3500)
   }
   return <div className="page">
-    <TopBar title="Calculators" sub={`For ${TRADE.trade.toLowerCase()}s`} onBack={() => to ? nav(`/price/${to}`) : back('/')} />
+    <TopBar title="Calculators" sub={mine.length > 1 ? 'For your trades' : trade.label} onBack={() => to ? nav(`/price/${to}`) : back('/')} />
     <main className="content">
       {msg && <div className="pk-added"><Icon name="check" size={16} stroke={3} /> {msg} <button className="link-btn" onClick={() => nav(`/price/${to || list('estimate').sort((x, y) => (y.data.created || '').localeCompare(x.data.created || ''))[0]?.id}`)}>Open it</button></div>}
       <p className="small muted" style={{ margin: '0 4px 10px' }}>Rough guides to help you order. Tap <b>Add</b> on a result to put it on your price for the job.</p>
-      {calcs.map(c => <Calc key={c.k} c={c} onAdd={onAdd} />)}
+      {groups.map(g => <div key={g.t.id}>
+        {groups.length > 1 && <h2 className="calc-group"><i style={{ background: g.t.theme.main }} />{g.t.label}</h2>}
+        {g.calcs.map(c => <Calc key={c.k} c={c} onAdd={onAdd} />)}
+      </div>)}
     </main>
   </div>
 }

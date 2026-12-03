@@ -1,5 +1,5 @@
 import { PickerSheet } from './Tools'
-import { amountText, TRADE } from '../trades'
+import { amountText, activeTrade } from '../trades'
 import { useRef, useState, useEffect } from 'react'
 import { put, update, remove, removeDeep, removeWithUndo, useRecord, useList, list } from '../store'
 import { Icon, Sheet, Field, Empty, useLongPress, MonthCalendar, UrgencyPicker, UrgencyDot, confirmDelete, PromptSheet, SwipeRow, Suggest } from '../ui'
@@ -101,7 +101,7 @@ export default function Materials({ id }) {
         <MonthCalendar items={items} month={month} setMonth={setMonth} onDay={setDay} />
         <p className="hint">Swipe left or right to change month. Tap a day to see what's needed.</p>
       </Sheet>
-      <PromptSheet open={naming} onClose={() => setNaming(false)} title="New folder" label="Folder name" placeholder={TRADE.folderIdeas}
+      <PromptSheet open={naming} onClose={() => setNaming(false)} title="New folder" label="Folder name" placeholder={activeTrade().folderIdeas}
         saveLabel="Create folder" onSave={n => put('folder', { name: n || 'New folder', order: folders.length }, { job_id: id })} />
       <DayList date={day} jobId={id} items={items.filter(i => i.date === day)} onClose={() => setDay(null)} />
 

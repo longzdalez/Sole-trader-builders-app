@@ -1,4 +1,4 @@
-import { P, TRADE } from './trades'
+import { P, TRADE_LIST, activeTrade } from './trades'
 // Colour themes. The app was designed in greens with orange accents. To change the theme, every colour in the
 // style sheets is moved round the colour wheel: the greens towards the chosen main colour and the oranges towards
 // the chosen accent colour. Reds, ambers (urgency), blues, white and black are left alone.
@@ -7,17 +7,16 @@ import { P, TRADE } from './trades'
 export const THEME_KEY = P + 'theme'
 
 // Built-in themes: main colour + accent colour
-export const THEMES = [
-  ...(TRADE.theme.k !== 'green' ? [TRADE.theme] : []),
-  { k: 'green', l: 'Green & orange', main: '#2f7a57', accent: '#ff9f55' },
+// Each trade's own colours first (see src/trades.js), then a few more
+const EXTRA = [
   { k: 'blue', l: 'Blue & yellow', main: '#2b5f9e', accent: '#f5c33b' },
   { k: 'navy', l: 'Navy & gold', main: '#26365e', accent: '#d8a93a' },
   { k: 'teal', l: 'Teal & coral', main: '#1f7a80', accent: '#ff7a66' },
   { k: 'purple', l: 'Purple & pink', main: '#6a3fa0', accent: '#ff6fae' },
   { k: 'red', l: 'Red & charcoal', main: '#a8322d', accent: '#5a6270' },
   { k: 'grey', l: 'Charcoal & lime', main: '#3d4650', accent: '#9bd43a' },
-  { k: 'brown', l: 'Oak & cream', main: '#7a5230', accent: '#e8b765' },
 ]
+export const THEMES = [...TRADE_LIST.map(t => t.theme), ...EXTRA.filter(x => !TRADE_LIST.some(t => t.theme.l === x.l))]
 const BASE = { main: '#2f7a57', accent: '#ff9f55' }
 
 // ---- colour maths ----
@@ -119,9 +118,15 @@ function paintSheets() {
   if (meta) meta.setAttribute('content', tc('#2f7a57'))
 }
 
+// Colours are kept for each trade: your own pick for that trade, or the trade's own colours.
+// (THEME_KEY is the builders app's colours from before there were trades.)
+const THEMES_KEY = P + 'themes'
+const readMap = () => { try { return JSON.parse(localStorage.getItem(THEMES_KEY) || '{}') || {} } catch { return {} } }
 export function getTheme() {
-  try { const t = JSON.parse(localStorage.getItem(THEME_KEY) || 'null'); if (t?.main && t?.accent) return t } catch { }
-  return TRADE.theme
+  const tr = activeTrade(), mine = readMap()[tr.id]
+  if (mine?.main && mine?.accent) return mine
+  if (tr.id === 'builder') { try { const t = JSON.parse(localStorage.getItem(THEME_KEY) || 'null'); if (t?.main && t?.accent) return t } catch { } }
+  return tr.theme
 }
 let watching = false
 export function applyTheme(t = getTheme()) {
@@ -131,10 +136,12 @@ export function applyTheme(t = getTheme()) {
   if (!watching && typeof MutationObserver !== 'undefined') {
     watching = true
     new MutationObserver(() => paintSheets()).observe(document.head, { childList: true })
+    // Switching trade switches to that trade's colours
+    window.addEventListener('tradechange', () => { applyTheme(); window.dispatchEvent(new Event('themechange')) })
   }
 }
 export function saveTheme(t) {
-  try { localStorage.setItem(THEME_KEY, JSON.stringify(t)) } catch { }
+  try { const m = readMap(); m[activeTrade().id] = t; localStorage.setItem(THEMES_KEY, JSON.stringify(m)) } catch { }
   applyTheme(t)
   window.dispatchEvent(new Event('themechange'))
 }

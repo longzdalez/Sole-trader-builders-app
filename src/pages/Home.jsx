@@ -1,4 +1,6 @@
 import { TradeToolsCard } from './Tools'
+import { useTrade } from '../useTrade'
+import { setActiveTrade } from '../trades'
 import { P } from '../trades'
 import { tc } from '../theme'
 import { useEffect, useRef, useState } from 'react'
@@ -235,6 +237,24 @@ function JobRow({ job, onLong }) {
 // Everything that needs attention across every job
 // Getting started: "Make the app yours" (name, colours) and "How to use the app". Each has a Done button to close it;
 // once either is closed, a small ? button at the top of the home page brings them both back. Saved on this phone.
+// The trade you're working in, shown in the header. Tap to switch between your trades: the colours,
+// materials, calculators and shops change with it.
+function TradeSwitch() {
+  const { trade, mine } = useTrade()
+  const [open, setOpen] = useState(false)
+  return <>
+    <button className="trade-chip" onClick={() => setOpen(true)} aria-label={`Working in ${trade.label}. Tap to switch trade`}>
+      <span>{trade.label}</span><Icon name="down" size={16} stroke={3} />
+    </button>
+    <Sheet open={open} onClose={() => setOpen(false)} title="Switch trade">
+      <div className="trade-pick">{mine.map(t => <button key={t.id} className={'trade-opt' + (t.id === trade.id ? ' on' : '')} style={{ '--tc': t.theme.main, '--ta': t.theme.accent }} onClick={() => { setActiveTrade(t.id); setOpen(false) }}>
+        <span className="trade-sw"><i /><i /></span><b>{t.label}</b>{t.id === trade.id && <Icon name="check" size={18} stroke={3} />}
+      </button>)}</div>
+      <button className="btn ghost wide" onClick={() => { setOpen(false); nav('/settings') }}><Icon name="settings" size={18} /> {mine.length > 1 ? 'Add or remove trades' : 'Add more trades'}</button>
+    </Sheet>
+  </>
+}
+
 const SETUP_KEY = P + 'setup_done'
 const readSetup = () => { try { return JSON.parse(localStorage.getItem(SETUP_KEY) || '{}') || {} } catch { return {} } }
 function GettingStarted({ done, onDone }) {
@@ -320,7 +340,10 @@ export default function Home() {
             {cloudEnabled && <span className={'sync-dot ' + (st.signedIn && !st.error ? 'ok' : 'bad')} />}
             <Icon name="settings" size={20} /></button>
         </div>
-        <div className="hh-greet">{greeting()}{(settings.myName || '').trim() ? `, ${settings.myName.trim()}` : ''}</div>
+        <div className="hh-row">
+          <div className="hh-greet">{greeting()}{(settings.myName || '').trim() ? `, ${settings.myName.trim()}` : ''}</div>
+          <TradeSwitch />
+        </div>
       </header>
       <div className="pview" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={() => { drag.current = null; setDx(0) }}>
       <div className="pview-track" ref={track} style={{ transform: `translateX(${-page * 100}%)` }}>
