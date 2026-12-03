@@ -107,6 +107,16 @@ const NUMS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eig
 const lead = (s, words) => s.replace(new RegExp(`^(?:please\\s+|can you\\s+)?(?:${words})\\b[\\s,:]*`, 'i'), '')
 const amountIn = s => { const m = s.match(/£\s*([\d,]+(?:\.\d+)?)|\b([\d,]+(?:\.\d+)?)\s*(?:pounds?|quid|k\b)/i); if (!m) return null; let v = parseFloat((m[1] || m[2]).replace(/,/g, '')); if (/k\b/i.test(m[0])) v *= 1000; return { v, m: m[0] } }
 
+// Any sentence as a to-do (or job to-do), picking out the date and urgency
+function asTodo(raw, kind) {
+  const c = parseCommand(raw)
+  if (c.kind === 'todo') return { ...c, kind }
+  const s = lead(raw.trim().replace(/[.!?]+$/, ''), 'to[\\s-]?do|add|remind me to|remind me')
+  const [r0, urg] = takeUrgency(s)
+  const [rest, date] = takeDate(r0)
+  return { kind, text: cap(clean(rest)), date: date || today(), urgency: urg }
+}
+
 export function parseInContext(page, raw) {
   const s = raw.trim().replace(/[.!?]+$/, '')
   switch (page) {
@@ -159,7 +169,31 @@ export function parseInContext(page, raw) {
       const person = cap(clean(r1.replace(/(\d+(?:\.\d+)?)\s*hours?/, ' ').replace(/\b(log|add|did|worked|work|for|today|hours?)\b/g, ' ').replace(/\s+/g, ' ')))
       return { kind: 'hours', person, hours, date: date || today() }
     }
-    case 'home': return parseCommand(s)
+    case 'home': {
+      // Home has two lists: to-dos and other things to get
+      if (/^(?:please\s+)?(?:get|buy|pick up|grab|we need|need|things? to get)\b/i.test(s)) {
+        const [r1, urg] = takeUrgency(lead(s, 'get|buy|pick up|grab|we need|need|things? to get'))
+        const [r2, date] = takeDate(r1)
+        return { kind: 'toget', text: cap(clean(r2)), date: date || today(), urgency: urg }
+      }
+      return asTodo(s, 'todo')
+    }
+    case 'jobtodos': return asTodo(s, 'jobtodo')
+    case 'moneyhome': return parseInContext('money', s)
+    case 'pricebook': {
+      // "2.5mm twin and earth £52 a roll from Screwfix"
+      const a = amountIn(s)
+      let t = lead(s, 'add a price|add price|price for|price|add')
+      if (a) t = t.replace(a.m, ' ')
+      let supplier = ''
+      const sm = t.match(/\s+(?:from|at)\s+([a-z][\w&' ]*)$/i)
+      if (sm) { supplier = cap(sm[1].trim()); t = t.slice(0, sm.index) }
+      let unit = ''
+      const um = t.match(/\s+(?:a|an|per|each)\s*(metre|meter|m|roll|box|bag|sheet|length|pack|tin|tub|tube|pallet|tonne|ton|litre|item|one)?\s*$/i)
+      if (um) { unit = um[1] ? um[1].toLowerCase().replace('meter', 'metre').replace(/^m$/, 'metre').replace('one', 'each').replace('ton', 'tonne').replace('tonnee', 'tonne') : 'each'; t = t.slice(0, um.index) }
+      t = t.replace(/\s+(?:is|costs?|for|at|price|was|it's)\s*$/i, '')
+      return { kind: 'price', text: cap(clean(t.replace(/\s+/g, ' '))), price: a ? a.v : 0, unit: unit || 'each', supplier }
+    }
     default: {
       // On any other job page, plain sentences become a to-do for that job
       const c = parseCommand(s)

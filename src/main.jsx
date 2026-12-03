@@ -78,13 +78,18 @@ function App() {
   else if (r[0] === 'calc') page = <Calculators to={new URLSearchParams(location.hash.split('?')[1] || '').get('to')} />
   else if (r[0] === 'finished') page = <FinishedJobs />
   else page = <Home />
+  // The microphone only adds things that belong on the page that's open. Pages with nothing to add get no microphone.
+  const voicePage = jobId ? JOB_VOICE[r[2] || ''] : TOP_VOICE[r[0] || '']
   return <>
     {page}
     <UndoBar />
     <AlarmPopup />
-    {!['settings', 'share', 'search'].includes(r[0]) && <VoiceButton ctx={{ page: jobId ? (r[2] || 'job') : 'home', jobId, folderId: r[2] === 'folder' ? r[3] : null }} />}
+    {voicePage && <VoiceButton key={voicePage + (jobId || '') + (r[3] || '')} ctx={{ page: voicePage, jobId, folderId: r[2] === 'folder' ? r[3] : null }} />}
   </>
 }
+
+const JOB_VOICE = { '': 'job', materials: 'materials', folder: 'folder', money: 'money', schedule: 'schedule', extras: 'extras', snags: 'snags', hours: 'hours', todos: 'jobtodos' }
+const TOP_VOICE = { '': 'home', home: 'home', money: 'moneyhome', pricebook: 'pricebook' }
 
 applyDisplay()
 applyTheme()

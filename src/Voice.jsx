@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon, Sheet, UrgencyDot } from './ui'
 import { parseInContext } from './voice'
-import { put, list, get } from './store'
+import { put, list, get, update } from './store'
 import { niceDate, money, URGENCY, today } from './util'
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition
 
 const KINDS = {
   todo: 'To-do', jobtodo: 'Job to-do', material: 'Material', task: 'Schedule', money: 'Money',
-  extra: 'Extra', snag: 'Snag', hours: 'Hours',
+  extra: 'Extra', snag: 'Snag', hours: 'Hours', toget: 'Thing to get', price: 'Price',
 }
+// Things that don't belong to a job
+const NO_JOB = ['todo', 'toget', 'price']
 
 // What the microphone does on each page: the heading, an example, and which kinds of entry make sense there
+// Each page only adds its own kind of thing
 const PAGES = {
-  home: { title: 'Say it', hint: '"Add timber to joinery needed 5th January urgent"', kinds: ['todo', 'material', 'task', 'money', 'jobtodo'] },
+  home: { title: 'Add to your lists', hint: '"Ring the skip company tomorrow"', more: ['"Get more screws"  (goes on Other things to get)', '"Price up the Smith job Friday urgent"'], kinds: ['todo', 'toget'] },
+  jobtodos: { title: 'Add a to-do for this job', hint: '"Call the architect tomorrow"', more: ['"Order the skip Friday urgent"'], kinds: ['jobtodo'] },
+  moneyhome: { title: 'Add money in or out', hint: '"Spent £45 on diesel"', more: ['"Received £2000 from the client"'], kinds: ['money'], jobOptional: true },
+  pricebook: { title: 'Add a price', hint: '"2.5mm twin and earth £52 a roll from Screwfix"', more: ['"Bag of cement £6.50 from Wickes"', '"Copper pipe 15mm £9 a length"'], kinds: ['price'] },
   folder: { title: 'Add to this list', hint: '"Timber 4x2 needed Friday urgent"', kinds: ['material'] },
   materials: { title: 'Add a material', hint: '"Skirting boards needed next week"', kinds: ['material'] },
   schedule: { title: 'Add to the schedule', hint: '"First fix electrics on Monday"', kinds: ['task', 'jobtodo'] },
@@ -21,7 +27,7 @@ const PAGES = {
   extras: { title: 'Add an extra', hint: '"Move radiator to other wall for £180"', kinds: ['extra'] },
   snags: { title: 'Add a snag', hint: '"Touch up paint on the back door"', kinds: ['snag'] },
   hours: { title: 'Log hours', hint: '"Dave 8 hours today"', kinds: ['hours'] },
-  job: { title: 'Add a to-do for this job', hint: '"Call the architect tomorrow"', kinds: ['jobtodo', 'material', 'task', 'money', 'extra', 'snag'] },
+  job: { title: 'Add to this job', hint: '"Call the architect tomorrow"', more: ['Pick the type above if it isn\'t a to-do'], kinds: ['jobtodo', 'material', 'task', 'money', 'extra', 'snag', 'hours'] },
 }
 
 // ctx: { page, jobId, folderId } from the page that's open
@@ -38,10 +44,12 @@ export default function VoiceButton({ ctx }) {
   const jobs = list('job').sort((a, b) => (b.data.created || '').localeCompare(a.data.created || ''))
   const folder = ctx.folderId ? get(ctx.folderId) : null
 
-  useEffect(() => { setJob(ctx.jobId || jobs[0]?.id || '') }, [ctx.jobId, open])
+  useEffect(() => { setJob(ctx.jobId || (cfg.jobOptional ? '' : jobs[0]?.id) || '') }, [ctx.jobId, open])
   useEffect(() => {
     if (!text.trim()) return setCmd(null)
     let c = parseInContext(page, text)
+    // Never let it wander off to another kind of thing: this page's kind only
+    if (!cfg.kinds.includes(c.kind)) c = convert(c, cfg.kinds[0])
     // Inside a folder, everything goes into that folder
     if (c.kind === 'material' && folder) c = { ...c, folder: folder.data.name, folderId: folder.id }
     setCmd(c)
@@ -85,7 +93,13 @@ export default function VoiceButton({ ctx }) {
   const save = () => {
     const c = cmd
     if (!c || (!c.text && !['money', 'hours'].includes(c.kind))) return
-    const J = { job_id: job }
+    const J = { job_id: job || null }
+    if (c.kind === 'toget') put('toget', { text: c.text, date: c.date || today(), urgency: c.urgency || '', done: false }, { job_id: null })
+    if (c.kind === 'price') {
+      const old = list('price', r => (r.data.name || '').toLowerCase() === c.text.toLowerCase() && !r.data.size)[0]
+      const data = { name: c.text, size: '', unit: c.unit || 'each', price: c.price || 0, supplier: c.supplier || old?.data.supplier || '', link: old?.data.link || '', fav: old ? old.data.fav : true, date: today() }
+      old ? update(old.id, data) : put('price', data)
+    }
     if (c.kind === 'todo') put('todo', { text: c.text, date: c.date || today(), urgency: c.urgency || '', done: false }, { job_id: null })
     if (c.kind === 'jobtodo') put('todo', { text: c.text, date: c.date || today(), urgency: c.urgency || '', done: false }, J)
     if (c.kind === 'task') put('task', { text: c.text, date: c.date || today(), urgency: c.urgency || 'green', done: false }, J)
@@ -105,14 +119,15 @@ export default function VoiceButton({ ctx }) {
     base.current = ''
     setText('')
   }
-  const needsJob = cmd && cmd.kind !== 'todo' && !ctx.jobId
-  const setKind = kind => setCmd(c => ({
+  const needsJob = cmd && !NO_JOB.includes(cmd.kind) && !ctx.jobId
+  const convert = (c, kind) => ({
     ...c, kind, text: c.text || c.desc || c.person || '',
     folder: c.folder || (kind === 'material' && folder ? folder.data.name : ''), date: c.date || today(),
     urgency: c.urgency || (kind === 'task' ? 'green' : ''), dir: c.dir || 'out', amount: c.amount || 0, cat: c.cat || 'other',
-    desc: c.desc || c.text, hours: c.hours || 8, person: c.person || '', price: c.price || 0,
-  }))
-  const kinds = cfg.kinds.includes(cmd?.kind) ? cfg.kinds : [...cfg.kinds, cmd?.kind].filter(Boolean)
+    desc: c.desc || c.text, hours: c.hours || 8, person: c.person || '', price: c.price || 0, unit: c.unit || 'each',
+  })
+  const setKind = kind => setCmd(c => convert(c, kind))
+  const kinds = cfg.kinds
   const where = cmd?.kind === 'material' ? (cmd.folder || folder?.data.name || 'the first folder') : ''
 
   return (
@@ -140,28 +155,27 @@ export default function VoiceButton({ ctx }) {
                 {cmd.kind === 'money' && <>Money {cmd.dir}: <b>{money(cmd.amount)}</b> {cmd.desc}</>}
                 {cmd.kind === 'extra' && <>Extra: <b>{cmd.text}</b>{cmd.price ? <> for <b>{money(cmd.price)}</b></> : ' (no price yet)'}</>}
                 {cmd.kind === 'snag' && <>Snag: <b>{cmd.text}</b>{cmd.location && <> in <b>{cmd.location}</b></>}</>}
+                {cmd.kind === 'toget' && <>{cmd.urgency && <UrgencyDot value={cmd.urgency} size={14} />} Thing to get: <b>{cmd.text}</b></>}
+                {cmd.kind === 'price' && <>Price: <b>{cmd.text || 'What is it?'}</b> {cmd.price ? <b>{money(cmd.price)}</b> : '(no price heard)'} {cmd.unit && cmd.unit !== 'each' ? 'a ' + cmd.unit : 'each'}{cmd.supplier && <> from <b>{cmd.supplier}</b></>}</>}
                 {cmd.kind === 'hours' && <><b>{cmd.person || 'Who?'}</b>: {cmd.hours} hours on {niceDate(cmd.date, { weekday: true, noYear: true })}</>}
               </div>
               {needsJob && (
                 <label className="field"><span>Job</span>
                   <select value={job} onChange={e => setJob(e.target.value)}>
+                    {cfg.jobOptional && <option value="">Not for a job</option>}
                     {jobs.map(j => <option key={j.id} value={j.id}>{j.data.name}</option>)}
                   </select>
                 </label>
               )}
-              <button className="btn primary wide" disabled={needsJob && !job} onClick={save}><Icon name="check" size={18} /> Save</button>
+              <button className="btn primary wide" disabled={(needsJob && !job && !cfg.jobOptional) || (cmd.kind === 'price' && !(cmd.text && cmd.price))} onClick={save}><Icon name="check" size={18} /> Save</button>
             </div>
           )}
           <details className="voice-help small">
             <summary>Things you can say here</summary>
             <ul>
               <li>{cfg.hint}</li>
-              {page === 'home' && <>
-                <li>"To do ring the skip company"</li>
-                <li>"Schedule first fix electrics on Monday"</li>
-                <li>"Received £2000 from client deposit"</li>
-              </>}
-              {page !== 'home' && <li>Open a different page first to add something else, or pick a different type above.</li>}
+              {(cfg.more || []).map(m => <li key={m}>{m}</li>)}
+              <li>This microphone only adds to this page. To add something else, open that page and tap its microphone.</li>
             </ul>
           </details>
         </div>
