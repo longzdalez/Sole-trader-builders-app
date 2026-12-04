@@ -214,3 +214,11 @@ i.in { background: var(--g700, #2f7a57); } i.out { background: var(--orange, #ff
 .wn-item { padding: 8px 0; border-top: 1px solid var(--line, #e3e9e6); }
 .wn-item p { margin: 2px 0 0; font-size: 14px; color: var(--muted, #6a756f); line-height: 1.4; }
 .whatsnew .link-btn { display: block; margin: 10px auto 0; }
+
+/* Documents: select, send, make a PDF */
+.doc-tile { position: relative; }
+.doc-tile.picked .doc-thumb { outline: 3px solid var(--g700, #2f7a57); outline-offset: -3px; }
+.doc-check { position: absolute; top: 6px; left: 6px; z-index: 2; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid var(--g700, #2f7a57); display: flex; align-items: center; justify-content: center; color: #fff; }
+.doc-check.on { background: var(--g700, #2f7a57); }
+.pick-bar { position: sticky; bottom: 70px; display: flex; gap: 10px; padding: 10px; background: var(--card, #fff); border-radius: 14px; box-shadow: 0 -2px 12px rgba(0,0,0,.15); margin-top: 12px; z-index: 5; }
+.pick-bar .btn { flex: 1; }
