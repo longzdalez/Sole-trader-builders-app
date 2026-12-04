@@ -26,6 +26,7 @@ import { PriceBook, Estimates, Estimate, Calculators } from './pages/Tools'
 import Share from './pages/Share'
 import VoiceButton from './Voice'
 import Reports from './pages/Reports'
+import WhatsNew from './WhatsNew'
 import Checklists from './pages/Checklists'
 import { Accept, Enquiry } from './Incoming'
 import { Logo, UndoBar } from './ui'
@@ -91,6 +92,7 @@ function App() {
     {page}
     <UndoBar />
     <AlarmPopup />
+    <WhatsNew />
     {voicePage && <VoiceButton key={voicePage + (jobId || '') + (r[3] || '')} ctx={{ page: voicePage, jobId, folderId: r[2] === 'folder' ? r[3] : null }} />}
   </>
 }

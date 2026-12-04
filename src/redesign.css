@@ -207,3 +207,10 @@ i.in { background: var(--g700, #2f7a57); } i.out { background: var(--orange, #ff
 .rep-big { font-size: 36px; font-weight: 900; color: var(--g700, #2f7a57); }
 .rep-cat { display: grid; grid-template-columns: 90px 1fr auto; gap: 8px; align-items: center; padding: 5px 0; font-size: 14px; }
 .rep-cat i { height: 10px; border-radius: 5px; background: var(--orange, #ff9f55); display: block; }
+
+/* What's new pop-up */
+.whatsnew .wn-entry { margin-bottom: 14px; }
+.whatsnew h3 { display: flex; gap: 8px; align-items: center; font-size: 17px; margin: 0 0 8px; color: var(--g700, #2f7a57); }
+.wn-item { padding: 8px 0; border-top: 1px solid var(--line, #e3e9e6); }
+.wn-item p { margin: 2px 0 0; font-size: 14px; color: var(--muted, #6a756f); line-height: 1.4; }
+.whatsnew .link-btn { display: block; margin: 10px auto 0; }

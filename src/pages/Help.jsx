@@ -1,6 +1,8 @@
 // How to use the app: short, simple steps. Opened from Settings.
 import { TopBar, Icon } from '../ui'
 import { back } from '../router'
+import { useState } from 'react'
+import WhatsNew from '../WhatsNew'
 
 const TOPICS = [
   { t: 'Make it yours', s: ['Open Settings (the cog at the top of the home page).', 'Under Your business, type your business name and your own name. The logo shows your initials.', 'Under Colours, pick a theme, choose your own two colours, or tap Surprise me.', 'When you\'re done, tap Done on the Make the app yours and How to use the app boxes on the home page. To get them back, tap the ? button at the top of the home page.'] },
@@ -28,10 +30,13 @@ const TOPICS = [
 ]
 
 export default function Help() {
+  const [news, setNews] = useState(false)
   return (
     <div className="page">
       <TopBar title="How to use the app" sub="Tap a topic to see the steps" onBack={() => back('/settings')} />
       <main className="content">
+        <button className="card help-link" onClick={() => setNews(true)}><span><b>What's new</b><br /><span className="small muted">The latest changes to the app</span></span><Icon name="right" size={20} /></button>
+        {news && <WhatsNew forceOpen onClose={() => setNews(false)} />}
         {TOPICS.map((x, i) => (
           <details key={i} className="card help-item">
             <summary><span className="help-num">{i + 1}</span>{x.t}<Icon name="down" size={20} /></summary>

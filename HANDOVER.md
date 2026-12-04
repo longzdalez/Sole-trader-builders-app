@@ -240,3 +240,12 @@ The user also asked for a personal app called **"My Life"**, with to-dos, daily 
 - All profit is split 50/50. No per-job split (the user asked for it to be removed).
 - Settings: `lockedUntil` (ymd, payments on/before can't change), `taxPct` (tax pot %, default 25).
 - **Starting point** (16 Nov): `settings.data.opening = { date, in, materials, wages, other, owed }`. `in`/`materials`/`wages`/`other` are `{ ownerName: £ }` lump sums for everything before the app; `owed = { by, to, amount }` is money already owed between them. `openingItems()` in ledger.js turns it into dated items (src 'opening', not editable from the lists) that go into every Money centre total. `owed` counts like the creditor having lent the debtor that amount. Set on the Tally tab, card "Starting point".
+
+## What's new pop-up
+Every time you publish a change, add an entry at the TOP of `public/whatsnew.json`:
+`{ "id": "2026-12-09-01", "title": "Short headline", "items": [{ "title": "...", "text": "..." }] }`
+- `id` must be bigger than the last one (date, then -01, -02...). It is also the release stamp.
+- People who open the app (or come back to it) see anything they haven't seen yet. Phones still on an older
+  version get an "Update now" button. Brand-new users see nothing.
+- Phones with reminders switched on also get a notification about once a day (Android) if a newer release is live
+  and they haven't opened the app. Instant push to everyone needs the cloud step (a push server).

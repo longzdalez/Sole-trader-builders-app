@@ -1,0 +1,21 @@
+[
+  {
+    "id": "2026-12-04-02",
+    "title": "Customers can now accept quotes and pay from a link",
+    "items": [
+      { "title": "Customer link on quotes", "text": "Open a quote and tap Send customer link. Your customer sees it in your colours, ticks any extras they want, accepts, and can pay a deposit. Their reply marks the quote as accepted in your app." },
+      { "title": "Optional extras", "text": "Tick Optional extra on any quote line, like a splashback or lights. It stays out of the total until the customer picks it." },
+      { "title": "To chase", "text": "A new card on Home lists quotes with no answer, invoices that are late, and finished jobs to ask for a Google review. One tap opens WhatsApp with the message ready." },
+      { "title": "Enquiry form", "text": "In Settings, share your enquiry form on your website or Facebook page. Tap a customer's message and it becomes a new job." },
+      { "title": "Checklists, On my way and Reports", "text": "Every job has a Checklists button (risk assessment, start, handover). The job page has an On my way text, and Home has a new Reports page with profit, money owed and best customers." }
+    ]
+  },
+  {
+    "id": "2026-12-04-01",
+    "title": "The microphone now fits the page you're on",
+    "items": [
+      { "title": "Say it where it belongs", "text": "Each page's microphone only adds that page's things: to-dos, materials, money, schedule, extras, snags or hours." },
+      { "title": "Price book by voice", "text": "Say, 2.5mm twin and earth, 52 pounds a roll from Screwfix, and it goes in your price book." }
+    ]
+  }
+]
