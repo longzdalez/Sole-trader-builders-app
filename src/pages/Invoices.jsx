@@ -10,6 +10,8 @@ import { money, num, niceDate, today, ymd } from '../util'
 import { invoiceTotals, pdfFile } from '../pdf'
 import { useSettings } from './Settings'
 import { WhoPaidSheet } from '../Vehicle'
+import { customerLink } from '../links'
+import { reviewMessage } from './Reports'
 
 function nextNumber(type) {
   const prefix = type === 'quote' ? 'Q-' : 'INV-'
@@ -37,7 +39,7 @@ const addDays = n => { const x = new Date(); x.setDate(x.getDate() + n); return 
 // Turn an accepted quote into one invoice, or into stage-payment invoices
 export function quoteToInvoice(quote, job) {
   const inv = newInvoice(job, 'invoice')
-  update(inv.id, { lines: quote.data.lines, vatRate: quote.data.vatRate, notes: quote.data.notes, fromQuote: quote.data.number })
+  update(inv.id, { lines: (quote.data.lines || []).filter(l => !l.optional || l.chosen).map(({ optional, chosen, ...l }) => l), vatRate: quote.data.vatRate, notes: quote.data.notes, fromQuote: quote.data.number })
   update(quote.id, { status: 'accepted' })
   return inv
 }
@@ -172,6 +174,17 @@ export function InvoiceEdit({ id, iid }) {
   }
   const markPaid = () => { set({ status: 'paid' }); setAskPaid(true) }
   const addPaid = payer => { put('money', { dir: 'in', cat: 'client', amount: t.total, date: today(), desc: `${label} ${d.number}`, status: 'paid', payer }, { job_id: id }); setAskPaid(false) }
+  const phone = d.clientPhone || job?.data.clientPhone
+  const sendLink = () => {
+    const url = customerLink(inv, job, settings.business)
+    const first = (d.clientName || job?.data.client || '').split(' ')[0]
+    const msg = d.type === 'quote'
+      ? `Hi${first ? ' ' + first : ''}, here's your quote from ${settings.business.name || 'us'}. You can look it over, pick any extras and accept it here: ${url}`
+      : `Hi${first ? ' ' + first : ''}, here's your invoice ${d.number} from ${settings.business.name || 'us'} for ${money(t.total)}. You can view and pay it here: ${url}`
+    phone ? whatsApp(phone, msg) : shareText(msg, label)
+    set({ status: d.status === 'draft' ? 'sent' : d.status, sentOn: d.sentOn || today() })
+  }
+  const askReview = () => { const m = reviewMessage(d.clientName || job?.data.client, settings.business); phone ? whatsApp(phone, m) : shareText(m, 'Review'); set({ reviewAsked: today() }); if (job) update(job.id, { reviewAsked: today() }) }
   return (
     <JobShell job={job} tab="invoices" title={`${label} ${d.number}`} onBack={() => nav(`/job/${id}/invoices`)}>
       <div className="action-row">
@@ -179,6 +192,13 @@ export function InvoiceEdit({ id, iid }) {
         <button className="btn ghost" onClick={() => download(pdfFile(inv, settings.business))}><Icon name="download" size={18} /> Save PDF</button>
         <button className="btn ghost" onClick={() => setPreview(URL.createObjectURL(pdfFile(inv, settings.business)))}>Preview</button>
       </div>
+      <button className="btn soft-orange wide" style={{ marginBottom: 14 }} onClick={sendLink}><Icon name="chat" size={18} /> {d.type === 'quote' ? 'Send customer link: view, pick extras, accept' : 'Send customer link: view and pay'}</button>
+      {d.type === 'invoice' && d.status === 'paid' && settings.business.reviewLink && <div className="notice" style={{ marginBottom: 14 }}>
+        <b>Paid. Ask for a Google review?</b> Happy customers just need a nudge.
+        <button className="btn orange wide" style={{ marginTop: 10 }} onClick={askReview}><Icon name="star" size={18} /> {d.reviewAsked ? 'Ask again' : 'Ask for a review'}</button>
+        {d.reviewAsked && <div className="small" style={{ marginTop: 6 }}>Asked {niceDate(d.reviewAsked)}</div>}
+      </div>}
+      {d.acceptedBy && <p className="notice small"><Icon name="check" size={16} /> Accepted by <b>{d.acceptedBy}</b> on {niceDate(d.acceptedOn)}.</p>}
       {isOverdue(d) && <div className="notice" style={{ marginBottom: 14 }}>
         <b>Overdue by {Math.round((new Date(today()) - new Date(d.due)) / 864e5)} days.</b> Send the client a friendly reminder:
         <button className="btn orange wide" style={{ marginTop: 10 }} onClick={() => {
@@ -235,11 +255,15 @@ export function InvoiceEdit({ id, iid }) {
               <button className="icon-btn small" onClick={() => set({ lines: d.lines.filter((_, j) => j !== i) })} aria-label="Remove line"><Icon name="trash" size={18} /></button>
             </div>
             <Field label="Location" value={l.location} onChange={v => setLine(i, { location: v })} placeholder="e.g. Kitchen" />
+            {d.type === 'quote' && <div className="opt-row">
+              <label className="check-inline"><input type="checkbox" checked={!!l.optional} onChange={e => setLine(i, { optional: e.target.checked, chosen: false })} /> Optional extra (customer can add it)</label>
+              {l.optional && <label className="check-inline"><input type="checkbox" checked={!!l.chosen} onChange={e => setLine(i, { chosen: e.target.checked })} /> Customer wants it</label>}
+            </div>}
             <div className="two">
               <Field label="Materials £" value={l.materials} inputMode="decimal" onChange={v => setLine(i, { materials: v })} />
               <Field label="Labour £" value={l.labour} inputMode="decimal" onChange={v => setLine(i, { labour: v })} />
             </div>
-            <div className="line-total">Line total <b>{money(num(l.materials) + num(l.labour))}</b></div>
+            <div className="line-total">{l.optional && !l.chosen ? 'Optional, not in the total' : 'Line total'} <b>{money(num(l.materials) + num(l.labour))}</b></div>
           </div>
         ))}
         <button className="add-line" onClick={() => set({ lines: [...d.lines, { item: '', location: '', materials: '', labour: '' }] })}><Icon name="plus" size={18} /> Add line</button>
@@ -251,6 +275,7 @@ export function InvoiceEdit({ id, iid }) {
         <div className="kv"><span>VAT %</span><input className="vat" inputMode="decimal" value={d.vatRate || ''} placeholder="0" onChange={e => set({ vatRate: e.target.value })} /></div>
         {num(d.vatRate) > 0 && <div className="kv"><span>VAT</span><b>{money(t.vat)}</b></div>}
         <div className="kv grand"><span>Total</span><b>{money(t.total)}</b></div>
+        {d.type === 'quote' && <div className="kv"><span>Deposit % to book</span><input className="vat" inputMode="decimal" value={d.depositPct ?? settings.business.depositPct ?? ''} placeholder="0" onChange={e => set({ depositPct: e.target.value })} /></div>}
       </section>
 
       <section className="card">

@@ -6,7 +6,8 @@ import autoTable from 'jspdf-autotable'
 import { money, num, niceDate } from './util'
 
 export function invoiceTotals(d) {
-  const lines = d.lines || []
+  // Optional extras only count once the customer has picked them
+  const lines = (d.lines || []).filter(l => !l.optional || l.chosen)
   const mat = lines.reduce((s, l) => s + num(l.materials), 0)
   const lab = lines.reduce((s, l) => s + num(l.labour), 0)
   const sub = mat + lab
@@ -88,7 +89,9 @@ export function buildPdf(inv, business) {
   y = doc.lastAutoTable.finalY + 6
 
   // ---- Line items
-  const lines = (d.lines || []).filter(l => l.item || num(l.materials) || num(l.labour))
+  const all = (d.lines || []).filter(l => l.item || num(l.materials) || num(l.labour))
+  const lines = all.filter(l => !l.optional || l.chosen)
+  const extrasOpt = quote ? all.filter(l => l.optional && !l.chosen) : []
   autoTable(doc, {
     startY: y, margin: { left: M, right: M, bottom: 46 }, theme: 'grid', styles: grid,
     head: [['Item', 'Location', 'Materials', 'Labour', 'Total']],
@@ -98,6 +101,16 @@ export function buildPdf(inv, business) {
     columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 34 }, 2: { halign: 'right', cellWidth: 26 }, 3: { halign: 'right', cellWidth: 26 }, 4: { halign: 'right', cellWidth: 28, fontStyle: 'bold' } },
   })
   y = doc.lastAutoTable.finalY + 2
+  if (extrasOpt.length) {
+    autoTable(doc, {
+      startY: y + 3, margin: { left: M, right: M, bottom: 46 }, theme: 'grid', styles: grid,
+      head: [['Optional extras (not in the total, just ask)', 'Price']],
+      headStyles: { ...head, fillColor: ORANGE, textColor: INK },
+      body: extrasOpt.map(l => [l.item + (l.location ? ` (${l.location})` : ''), money(num(l.materials) + num(l.labour))]),
+      columnStyles: { 1: { halign: 'right', cellWidth: 28, fontStyle: 'bold' } },
+    })
+    y = doc.lastAutoTable.finalY + 2
+  }
 
   // ---- Totals, as a grid under the lines on the right
   const totals = [['Materials', money(t.mat)], ['Labour', money(t.lab)], ['Subtotal', money(t.sub)]]

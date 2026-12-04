@@ -1,4 +1,5 @@
 import { TradeToolsCard } from './Tools'
+import ChaseCard from '../Chase'
 import { useTrade } from '../useTrade'
 import { setActiveTrade } from '../trades'
 import { P } from '../trades'
@@ -357,10 +358,16 @@ export default function Home() {
           <button onClick={() => setPage(1)}><span className="q-ic white"><Icon name="check" size={24} /></span>To-do</button>
           <button onClick={() => setJobList(true)} aria-label="Job list"><span className="q-ic green"><Icon name="folder" size={24} /></span>Jobs</button>
         </div>
+        <ChaseCard />
         <TradeToolsCard />
         <button className="card help-link acc-entry" onClick={() => nav('/accounts')}>
           <span className="q-ic orange"><Icon name="invoice" size={22} /></span>
           <span><b>Tax & accounts</b><br /><span className="small muted">HMRC, Making Tax Digital, Xero, QuickBooks</span></span>
+          <Icon name="right" size={20} />
+        </button>
+        <button className="card help-link acc-entry" onClick={() => nav('/reports')}>
+          <span className="q-ic green"><Icon name="money" size={22} /></span>
+          <span><b>Reports</b><br /><span className="small muted">Profit, money owed, best customers, quotes won</span></span>
           <Icon name="right" size={20} />
         </button>
         <div className="home-today"><TodayCard /></div>

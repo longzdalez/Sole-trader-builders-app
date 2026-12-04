@@ -11,6 +11,8 @@ import { TRADE_LIST, setMyTrades, setActiveTrade } from '../trades'
 import { useTrade } from '../useTrade'
 import { useBrand, DEFAULT_NAME } from '../brand'
 import { canNotify, remindersOn, enableReminders, disableReminders } from '../reminders'
+import { enquiryLink } from '../links'
+import { shareText } from '../files'
 
 function RemindersCard() {
   const [on, setOn] = useState(remindersOn())
@@ -236,6 +238,19 @@ export default function Settings() {
           <h3 className="sub-h">Card payments</h3>
           <Field label="Your payment link" value={b.payLink} placeholder="e.g. buy.stripe.com/... or paypal.me/yourname" onChange={v => setB({ payLink: v })} inputMode="url" />
           <p className="small muted" style={{ marginTop: -4 }}>Paste a payment link from Stripe, SumUp, Square or PayPal. It goes on every invoice as a <b>Pay by card</b> button, and in the messages you send clients. A PayPal.me link fills in the amount for them.</p>
+          <Field label="Deposit % on quotes (optional)" value={b.depositPct} placeholder="e.g. 25" inputMode="decimal" onChange={v => setB({ depositPct: v })} />
+          <h3 className="sub-h">Reviews and enquiries</h3>
+          <Field label="Your Google review link" value={b.reviewLink} placeholder="e.g. g.page/r/..." inputMode="url" onChange={v => setB({ reviewLink: v })} />
+          <p className="small muted" style={{ marginTop: -4 }}>In Google Maps, open your business profile and tap <b>Ask for reviews</b> to copy it. The app then offers to ask customers when a job is finished or paid.</p>
+          <div className="enq-box">
+            <b>Your enquiry form</b>
+            <p className="small muted">Put this link on your website, Facebook page, Google profile or van QR code. Customers fill it in and it comes to you by WhatsApp or email. Tap the link in their message and it becomes a new job.</p>
+            <div className="two">
+              <button className="btn ghost" onClick={() => shareText(enquiryLink(b), 'Ask for a quote')}><Icon name="share" size={16} /> Share link</button>
+              <button className="btn ghost" onClick={() => window.open(enquiryLink(b))}>See the form</button>
+            </div>
+            {!b.phone && !b.email && <p className="small" style={{ color: 'var(--danger, #c33)' }}>Add your phone or email above first, so enquiries can reach you.</p>}
+          </div>
           <Field label="Payment terms / notes on every invoice" value={b.terms} onChange={v => setB({ terms: v })} multiline placeholder="e.g. Payment due within 14 days. Thank you for your business." />
         </section>
 

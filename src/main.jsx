@@ -25,6 +25,9 @@ import Accounts from './pages/Accounts'
 import { PriceBook, Estimates, Estimate, Calculators } from './pages/Tools'
 import Share from './pages/Share'
 import VoiceButton from './Voice'
+import Reports from './pages/Reports'
+import Checklists from './pages/Checklists'
+import { Accept, Enquiry } from './Incoming'
 import { Logo, UndoBar } from './ui'
 import { startReminders } from './reminders'
 import AlarmPopup from './AlarmPopup'
@@ -63,6 +66,7 @@ function App() {
       : sub === 'photos' ? <Photos id={jobId} />
       : sub === 'snags' ? <Snags id={jobId} />
       : sub === 'hours' ? <Hours id={jobId} />
+      : sub === 'checklists' ? <Checklists id={jobId} />
       : <JobInfo id={jobId} />
   } else if (r[0] === 'settings') page = <Settings />
   else if (r[0] === 'share') page = <Share />
@@ -73,6 +77,9 @@ function App() {
   else if (r[0] === 'money') page = <MoneyCentre />
   else if (r[0] === 'help') page = <Help />
   else if (r[0] === 'accounts') page = <Accounts />
+  else if (r[0] === 'reports') page = <Reports />
+  else if (r[0] === 'accept' && r[2]) page = <Accept jid={r[1]} iid={r[2]} />
+  else if (r[0] === 'enquiry') page = <Enquiry />
   else if (r[0] === 'pricebook') page = <PriceBook />
   else if (r[0] === 'price') page = r[1] ? <Estimate eid={r[1]} /> : <Estimates />
   else if (r[0] === 'calc') page = <Calculators to={new URLSearchParams(location.hash.split('?')[1] || '').get('to')} />

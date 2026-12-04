@@ -384,7 +384,7 @@ export default function JobInfo({ id }) {
       <div className="small muted status-q">Where is this job up to?</div>
       <div className="status-grid">
         {Object.entries(JOB_STATUS).map(([k, l]) => (
-          <button key={k} className={st === k ? 'on' : ''} onClick={() => set({ status: k })}>{l}</button>
+          <button key={k} className={st === k ? 'on' : ''} onClick={() => set({ status: k, ...(k === 'finished' && st !== 'finished' ? { finishedOn: today() } : {}) })}>{l}</button>
         ))}
       </div>
       <div className="small muted status-help">{{ quoting: "You're still pricing this job up.", booked: 'The job is agreed and booked in.', onsite: "You're working on this job now.", finished: 'Done. It moves to the Finished list on the home page.' }[st]}</div>
@@ -397,6 +397,7 @@ export default function JobInfo({ id }) {
         <HubTile icon="camera" label="Photo" color="#9b7bff" onClick={() => go('photos')} />
         <HubTile icon="extra" label="Extras" color="#ff7a45" badge={extras.length} onClick={() => go('extras')} />
         <HubTile icon="check" label="To-do" color="#3fbf7f" badge={todos.length} onClick={() => go('todos')} />
+        <HubTile icon="list" label="Checklists" color="#5b6ee1" onClick={() => go('checklists')} />
       </div>
       <button className="link-btn" style={{ margin: '0 0 12px' }} onClick={() => setTpl(true)}>Save as template</button>
       {photos.length > 0 && <p className="hint" style={{ marginTop: -4 }}>{photos.length} progress photo{photos.length > 1 ? 's' : ''} in the diary</p>}
@@ -409,6 +410,7 @@ export default function JobInfo({ id }) {
         {(d.clientPhone || d.clientEmail || d.address) && <div className="contact-row">
           {d.clientPhone && <a className="contact-act" href={`tel:${d.clientPhone}`}><span className="ca-ic green"><Icon name="phone" size={20} /></span>Call</a>}
           {d.clientPhone && <button className="contact-act" onClick={() => whatsApp(d.clientPhone, '')}><span className="ca-ic wa"><Icon name="chat" size={20} /></span>WhatsApp</button>}
+          {d.clientPhone && <button className="contact-act" onClick={() => whatsApp(d.clientPhone, `Hi${d.client ? ' ' + d.client.split(' ')[0] : ''}, just to let you know I'm on my way now. See you shortly.`)}><span className="ca-ic orange"><Icon name="car" size={20} /></span>On my way</button>}
           {d.clientEmail && <a className="contact-act" href={`mailto:${d.clientEmail}`}><span className="ca-ic orange"><Icon name="mail" size={20} /></span>Email</a>}
           {d.address && <a className="contact-act" target="_blank" rel="noreferrer" href={`https://maps.google.com/?q=${encodeURIComponent(d.address)}`}><span className="ca-ic white"><Glyph name="pin" size={20} /></span>Directions</a>}
         </div>}
