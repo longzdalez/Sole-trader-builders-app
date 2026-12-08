@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { TopBar, Icon } from '../ui'
 import { money, shortDate } from '../util'
-import { back } from '../router'
+import { back, nav } from '../router'
 import { useSettings } from './Settings'
 import { allItems, taxYear } from '../ledger'
 import { shareOrDownload } from '../files'
@@ -96,6 +96,12 @@ export default function Accounts() {
           <b>Tax year {yr.label}</b>
           <button className="icon-btn" aria-label="Next tax year" onClick={next}><Icon name="right" size={20} /></button>
         </div>
+
+        <button className="card bk-entry" onClick={() => nav('/bank')}>
+          <span className="q-ic orange"><Icon name="upload" size={24} /></span>
+          <span><b>Bank check</b><br /><span className="small muted">Upload a bank statement to find anything missing from your tax</span></span>
+          <Icon name="right" size={20} />
+        </button>
 
         <section className="card">
           <div className="card-head"><h2>Making Tax Digital</h2></div>

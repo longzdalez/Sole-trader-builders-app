@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-08-04",
+    "title": "Bank check: make sure nothing's missing from your tax",
+    "items": [
+      {
+        "title": "Upload a bank statement",
+        "text": "Go to Tax & accounts → Bank check and upload the CSV file from your banking app. Every line is checked against the payments already in the app."
+      },
+      {
+        "title": "See what's missing",
+        "text": "Money in that isn't in the app could be taxable, and money out could be a cost you can claim. Each line gets a hint, like \"builders' merchant: probably a business cost\". Add it with one tap, or mark it as personal."
+      }
+    ]
+  },
+  {
     "id": "2026-12-08-03",
     "title": "Cloud backup",
     "items": [
