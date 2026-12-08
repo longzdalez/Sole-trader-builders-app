@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import { ErrorBoundary, FeedbackHost } from './feedback'
 import './styles.css'
 import './redesign.css'
 import './redesign2.css'
@@ -84,7 +85,8 @@ function App() {
   // The microphone only adds things that belong on the page that's open. Pages with nothing to add get no microphone.
   const voicePage = jobId ? JOB_VOICE[r[2] || ''] : TOP_VOICE[r[0] || '']
   return <>
-    {page}
+    <ErrorBoundary route={r.join('/')}>{page}</ErrorBoundary>
+    <FeedbackHost />
     <UndoBar />
     <AlarmPopup />
     <WhatsNew />

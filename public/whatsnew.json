@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-08-05",
+    "title": "Tell us what you think",
+    "items": [
+      {
+        "title": "Send feedback",
+        "text": "Tap the speech bubble at the top of the home page (or Settings → Send feedback) to tell us about a problem, an idea or something you like. It opens your email with everything filled in."
+      },
+      {
+        "title": "Safer if something goes wrong",
+        "text": "If a screen ever hits a problem, you'll see a friendly message with a button to send us a report. Your jobs and money are always safe."
+      }
+    ]
+  },
+  {
     "id": "2026-12-08-04",
     "title": "Bank check: make sure nothing's missing from your tax",
     "items": [

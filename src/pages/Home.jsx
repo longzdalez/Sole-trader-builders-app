@@ -1,4 +1,5 @@
 import { TradeToolsCard } from './Tools'
+import { openFeedback } from '../feedback'
 import ChaseCard from '../Chase'
 import { useTrade } from '../useTrade'
 import { setActiveTrade } from '../trades'
@@ -336,6 +337,7 @@ export default function Home() {
         <div className="hh-top">
           <button className="logo-home" aria-label="Home" onClick={() => { vibrate(10); setPage(0); window.scrollTo({ top: 0, behavior: 'smooth' }); document.querySelectorAll('.pview-page').forEach(el => el.scrollTo?.({ top: 0, behavior: 'smooth' })); if (location.hash && location.hash !== '#/') nav('/') }}><Logo /></button>
           {(setupDone.yours || setupDone.help) && <button className="hh-btn" onClick={showSetup} aria-label="Show Make the app yours and How to use the app again"><Icon name="help" size={21} /></button>}
+          <button className="hh-btn" onClick={openFeedback} aria-label="Send feedback"><Icon name="chat" size={20} /></button>
           <button className="hh-btn" onClick={() => nav('/search')} aria-label="Search"><Icon name="search" size={20} /></button>
           <button className="hh-btn" onClick={() => nav('/settings')} aria-label="Settings">
             {cloudEnabled && st.signedIn && <span className={'sync-dot ' + (st.signedIn && !st.error ? 'ok' : 'bad')} />}

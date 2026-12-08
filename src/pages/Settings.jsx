@@ -1,4 +1,5 @@
 import { P } from '../trades'
+import { openFeedback } from '../feedback'
 import { useRef, useState, useEffect } from 'react'
 import { put, useRecord, signIn, signUp, signOut, cloudEnabled, useStatus, supabase } from '../store'
 import { Icon, TopBar, Field } from '../ui'
@@ -216,6 +217,7 @@ export default function Settings() {
     <div className="page">
       <TopBar title="Settings" onBack={() => back('/')} />
       <main className="content">
+        <button className="card bk-entry fb-entry" onClick={openFeedback}><span className="q-ic orange"><Icon name="chat" size={24} /></span><span><b>Send feedback</b><br /><span className="small muted">Found a problem or have an idea? Tell us.</span></span><Icon name="right" size={20} /></button>
         <button className="card help-link" onClick={() => nav('/help')}>
           <span className="q-ic green"><Icon name="docs" size={24} /></span>
           <span><b>How to use the app</b><br /><span className="small muted">Simple steps for everything</span></span>

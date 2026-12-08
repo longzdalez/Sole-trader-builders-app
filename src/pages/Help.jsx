@@ -1,5 +1,6 @@
 // How to use the app: short, simple steps. Opened from Settings.
 import { TopBar, Icon } from '../ui'
+import { openFeedback } from '../feedback'
 import { back } from '../router'
 import { useState } from 'react'
 import WhatsNew from '../WhatsNew'
@@ -35,6 +36,7 @@ export default function Help() {
     <div className="page">
       <TopBar title="How to use the app" sub="Tap a topic to see the steps" onBack={() => back('/settings')} />
       <main className="content">
+        <button className="card bk-entry fb-entry" onClick={openFeedback}><span className="q-ic orange"><Icon name="chat" size={24} /></span><span><b>Send feedback</b><br /><span className="small muted">Found a problem or have an idea? Tell us.</span></span><Icon name="right" size={20} /></button>
         <button className="card help-link" onClick={() => setNews(true)}><span><b>What's new</b><br /><span className="small muted">The latest changes to the app</span></span><Icon name="right" size={20} /></button>
         {news && <WhatsNew forceOpen onClose={() => setNews(false)} />}
         {TOPICS.map((x, i) => (
