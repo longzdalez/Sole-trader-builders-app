@@ -37,6 +37,7 @@ import { applyTradeLook } from './tradeLook'
 // Loaded after every page so the slick look sits on top
 import './theme3d.css'
 import './quick-colours.css'
+import './depth.css'
 
 function App() {
   const r = useRoute()

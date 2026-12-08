@@ -38,7 +38,7 @@ const merchants = keys => keys.map(k => MERCHANTS[k])
 
 // ---------------- Builder (the original app: stays at the site's root) ----------------
 const builder = {
-  id: 'builder', trade: 'Builder', appName: 'Builders', defaultName: 'My Builders', prefix: 'st_', idb: 'sole',
+  id: 'builder', trade: 'Builder', appName: 'TradeSolo', defaultName: 'My Builders', prefix: 'st_', idb: 'sole',
   theme: { k: 'green', l: 'Green & orange', main: '#2f7a57', accent: '#ff9f55' },
   glyph: 'door', pattern: 'bricks',
   folderIdeas: 'e.g. Groundwork, First fix, Second fix',

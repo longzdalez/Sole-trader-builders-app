@@ -317,7 +317,7 @@ export async function makeBackup() {
   }
   const body = JSON.stringify({ app: 'sole-work', version: 1, created: new Date().toISOString(), records: Object.values(records), files })
   const d = new Date()
-  const name = `${((get('settings')?.data?.business?.name || '').trim() || 'Builders').replace(/[^\w-]+/g, '-')}-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`
+  const name = `${((get('settings')?.data?.business?.name || '').trim() || 'TradeSolo').replace(/[^\w-]+/g, '-')}-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`
   return new File([body], name, { type: 'application/json' })
 }
 export function markBackedUp() { localStorage.setItem(LS_BACKUP, new Date().toISOString()); emit() }

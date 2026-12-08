@@ -24,7 +24,7 @@ const tradeFiles = {
     writeFileSync(`${out}/manifest.webmanifest`, JSON.stringify(mf, null, 2))
     const sw = readFileSync(`${out}/sw.js`, 'utf8').replace("const TRADE_ID = 'builder'", `const TRADE_ID = '${trade.id}'`).replace(/'sole-(shared|reminders)'/g, `'${trade.idb}-$1'`).replace('__RELEASE__', RELEASE)
     writeFileSync(`${out}/sw.js`, sw)
-    if (existsSync(`${out}/privacy.html`)) writeFileSync(`${out}/privacy.html`, readFileSync(`${out}/privacy.html`, 'utf8').replace(/Builders app/g, `${trade.appName} app`))
+    if (existsSync(`${out}/privacy.html`)) writeFileSync(`${out}/privacy.html`, readFileSync(`${out}/privacy.html`, 'utf8').replace(/TradeSolo app/g, `${trade.appName} app`))
     // The receipt reader's files (15 MB) live once, at the site's root; other trades load them from there
     if (trade.id !== 'builder') rmSync(`${out}/ocr`, { recursive: true, force: true })
   },

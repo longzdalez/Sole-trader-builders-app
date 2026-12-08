@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-08-01",
+    "title": "Welcome to TradeSolo: a fresh new look",
+    "items": [
+      {
+        "title": "New name",
+        "text": "The app is now called TradeSolo. All your jobs, money and settings are just as you left them."
+      },
+      {
+        "title": "More 3D",
+        "text": "Cards, buttons and icons now stand up off the page and press down when you tap them, so everything is easier to spot."
+      }
+    ]
+  },
+  {
     "id": "2026-12-04-03",
     "title": "Send job documents, and turn photos into PDFs",
     "items": [

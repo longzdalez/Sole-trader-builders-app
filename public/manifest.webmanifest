@@ -1,6 +1,6 @@
 {
-  "name": "Builders",
-  "short_name": "Builders",
+  "name": "TradeSolo",
+  "short_name": "TradeSolo",
   "description": "Jobs, materials, money, schedule and invoices for a sole trader builder",
   "start_url": "./",
   "scope": "./",
