@@ -44,6 +44,10 @@ export function todayItems() {
     const tr = trades[r.data.trade_id]
     out.push({ id: r.id, order: 1, label: 'Today', color: tr?.data.color || tc('#ff9f55'), title: tr ? `${tr.data.name}${tr.data.trade ? ', ' + tr.data.trade.toLowerCase() : ''}: ${r.data.text}` : r.data.text, sub: jobName(r), url: `/job/${r.job_id}/schedule` })
   })
+  list('visit', r => r.data.date === t && !r.data.done && live(r)).forEach(r => {
+    const j = r.job_id && jobs[r.job_id]
+    out.push({ id: r.id, tick: true, order: r.data.time ? 0 : 1, time: r.data.time || '', label: r.data.time || 'Visit', color: tc('#3b9268'), title: j ? (j.data.client || j.data.name || 'Visit') : (r.data.note || 'Visit'), sub: ['Visit', j && r.data.note, j?.data.address?.split('\n')[0]].filter(Boolean).join(' · '), url: r.job_id ? `/job/${r.job_id}` : '' })
+  })
   list('todo', r => !r.data.done && r.data.date && r.data.date <= t && live(r)).forEach(r => {
     const late = r.data.date < t
     out.push({ id: r.id, tick: true, order: r.data.time ? 0 : 2, time: r.data.time || '', label: r.data.time || (late ? 'Late' : 'To-do'), late, color: URGENCY[r.data.urgency]?.color || tc('#ff9f55'), title: r.data.text, sub: ['To-do', jobName(r)].filter(Boolean).join(' · '), url: r.job_id ? `/job/${r.job_id}/todos` : '' })

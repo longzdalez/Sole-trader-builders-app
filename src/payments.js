@@ -9,5 +9,10 @@ export function payUrl(b, amount) {
     u = u.replace(/\/+$/, '')
     if (!/\/[\d.]+[A-Z]{0,3}$/.test(u)) u += '/' + amount.toFixed(2) + 'GBP'
   }
+  // Monzo.me links take the amount too: monzo.me/name/12.50
+  if (/monzo\.me\//i.test(u) && amount > 0) {
+    u = u.replace(/\/+$/, '')
+    if (!/\/[\d.]+$/.test(u.split('?')[0])) u += '/' + amount.toFixed(2)
+  }
   return u
 }

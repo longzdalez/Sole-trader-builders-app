@@ -26,7 +26,7 @@ import { MoneyCentreCard } from './MoneyCentre'
 import { MaterialsAllJobs } from './MaterialsAll'
 import { JobListSheet } from './JobList'
 import { VehicleSheet, CarIcon } from '../Vehicle'
-import { JobCalendar } from './Calendar'
+import { Diary } from './Diary'
 import QuickMoney, { SavedToast } from '../QuickMoney'
 import '../home-pager.css'
 import '../home-calendar.css'
@@ -411,7 +411,7 @@ export default function Home() {
         </main>
         </section>
         <section className="pview-page">
-          <JobCalendar />
+          <Diary />
         </section>
         <section className="pview-page">
           <ContactsBox />

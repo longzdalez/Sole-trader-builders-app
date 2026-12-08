@@ -32,3 +32,5 @@
 .ql-amts .ml-amt-in { display: grid !important; grid-template-columns: auto 1fr; align-items: center; column-gap: 4px; }
 .ql-amts .ml-amt-in em { grid-column: 1 / -1; margin: 6px 0 -4px; }
 .ql-amts .ml-amt-in input { padding: 6px 0 10px; }
+.line-photo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 10px; }
+.line-photo img { width: 72px; height: 72px; object-fit: cover; border-radius: 14px; box-shadow: 0 0 0 3px #fff, 0 3px 0 3px #cfe3d6, 0 10px 16px -6px rgba(14, 74, 51, .4); cursor: zoom-in; }

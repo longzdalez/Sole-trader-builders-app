@@ -1,5 +1,23 @@
 [
   {
+    "id": "2026-12-08-02",
+    "title": "New diary, photos on quotes, and easier card payments",
+    "items": [
+      {
+        "title": "Week diary",
+        "text": "The Calendar tab now opens on a week view. Tap + on any day to book a visit with a time. Tap a visit to move it, remind the customer or send On my way, and tick it when it's done. Today's visits also show on Today. Month still shows your jobs as before."
+      },
+      {
+        "title": "Photos on quote lines",
+        "text": "Every line on a quote or invoice has Add a photo. The photos go on the PDF under Photos, so customers can see what they're paying for."
+      },
+      {
+        "title": "Card payments",
+        "text": "Monzo.me payment links now fill in the amount for your customer, just like PayPal.me links."
+      }
+    ]
+  },
+  {
     "id": "2026-12-08-01",
     "title": "Welcome to TradeSolo: a fresh new look",
     "items": [

@@ -237,7 +237,7 @@ export default function Settings() {
           </div>
           <h3 className="sub-h">Card payments</h3>
           <Field label="Your payment link" value={b.payLink} placeholder="e.g. buy.stripe.com/... or paypal.me/yourname" onChange={v => setB({ payLink: v })} inputMode="url" />
-          <p className="small muted" style={{ marginTop: -4 }}>Paste a payment link from Stripe, SumUp, Square or PayPal. It goes on every invoice as a <b>Pay by card</b> button, and in the messages you send clients. A PayPal.me link fills in the amount for them.</p>
+          <p className="small muted" style={{ marginTop: -4 }}>Paste a payment link from Stripe, SumUp, Square or PayPal. It goes on every invoice as a <b>Pay by card</b> button, and in the messages you send clients. PayPal.me and Monzo.me links fill in the amount for them.</p>
           <Field label="Deposit % on quotes (optional)" value={b.depositPct} placeholder="e.g. 25" inputMode="decimal" onChange={v => setB({ depositPct: v })} />
           <h3 className="sub-h">Reviews and enquiries</h3>
           <Field label="Your Google review link" value={b.reviewLink} placeholder="e.g. g.page/r/..." inputMode="url" onChange={v => setB({ reviewLink: v })} />

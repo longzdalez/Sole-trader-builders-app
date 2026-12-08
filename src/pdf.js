@@ -112,6 +112,29 @@ export function buildPdf(inv, business) {
     y = doc.lastAutoTable.finalY + 2
   }
 
+  // ---- Photos on lines: a grid of pictures, each labelled with its line
+  const pics = all.filter(l => l.photo && (!l.optional || l.chosen || quote))
+  if (pics.length) {
+    const cols = 3, gap = 4, w = (R - M - gap * (cols - 1)) / cols, h = w * 0.75
+    if (y + 10 + h > FOOT - 4) { doc.addPage(); y = M }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...INK)
+    doc.text('Photos', M, y + 6); y += 9
+    pics.forEach((l, i) => {
+      const c = i % cols
+      if (c === 0 && i > 0) y += h + 9
+      if (c === 0 && y + h + 6 > FOOT - 4) { doc.addPage(); y = M }
+      const x = M + c * (w + gap)
+      try {
+        const p = doc.getImageProperties(l.photo), r = Math.min(w / p.width, h / p.height)
+        const iw = p.width * r, ih = p.height * r
+        doc.addImage(l.photo, 'JPEG', x + (w - iw) / 2, y + (h - ih) / 2, iw, ih)
+      } catch { }
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...MUTED)
+      doc.text(doc.splitTextToSize(l.item || '', w)[0] || '', x, y + h + 4)
+    })
+    y += h + 10
+  }
+
   // ---- Totals, as a grid under the lines on the right
   const totals = [['Materials', money(t.mat)], ['Labour', money(t.lab)], ['Subtotal', money(t.sub)]]
   if (num(d.vatRate)) totals.push([`VAT (${num(d.vatRate)}%)`, money(t.vat)])

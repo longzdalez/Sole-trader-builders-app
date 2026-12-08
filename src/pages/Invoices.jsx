@@ -2,7 +2,8 @@ import { payUrl } from '../payments'
 import { useEffect, useState } from 'react'
 import { put, update, remove, useRecord, useList, list } from '../store'
 import { Icon, Field, Empty, confirmDelete, Sheet } from '../ui'
-import { whatsApp, shareText } from '../files'
+import { whatsApp, shareText, pickFile } from '../files'
+import { smallImage } from '../jobs'
 import { addExtrasToInvoice } from './Extras'
 import { JobShell } from './Job'
 import { nav } from '../router'
@@ -262,6 +263,14 @@ export function InvoiceEdit({ id, iid }) {
             <div className="two">
               <Field label="Materials £" value={l.materials} inputMode="decimal" onChange={v => setLine(i, { materials: v })} />
               <Field label="Labour £" value={l.labour} inputMode="decimal" onChange={v => setLine(i, { labour: v })} />
+            </div>
+            {/* A photo on the line shows the customer what they're paying for (on the PDF under "Photos") */}
+            <div className="line-photo">
+              {l.photo
+                ? <><img src={l.photo} alt="" onClick={() => window.open(l.photo, '_blank')} />
+                  <button className="btn ghost small" onClick={async () => { const [f] = await pickFile(); if (f) setLine(i, { photo: await smallImage(f, 700) }) }}><Icon name="camera" size={16} /> Change</button>
+                  <button className="btn ghost small" onClick={() => setLine(i, { photo: null })}>Remove photo</button></>
+                : <button className="btn ghost small" onClick={async () => { const [f] = await pickFile(); if (f) setLine(i, { photo: await smallImage(f, 700) }) }}><Icon name="camera" size={16} /> Add a photo</button>}
             </div>
             <div className="line-total">{l.optional && !l.chosen ? 'Optional, not in the total' : 'Line total'} <b>{money(num(l.materials) + num(l.labour))}</b></div>
           </div>

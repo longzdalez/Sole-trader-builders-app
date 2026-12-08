@@ -52,7 +52,7 @@ if(o.terms)h+='<p class="muted">'+esc(o.terms)+'</p>';
 m.innerHTML=h;
 function chosen(){return Array.prototype.slice.call(m.querySelectorAll('.opt input:checked'))}
 function total(){var base=main.reduce(function(s,l){return s+l[2]},0),x=chosen().reduce(function(s,c){return s+ +c.dataset.v},0),sub=base+x,v=sub*(o.v||0)/100;return{sub:sub,v:v,t:sub+v}}
-function payLink(amt){if(!o.pay)return'';var u=/^https?:/.test(o.pay)?o.pay:'https://'+o.pay;return/paypal\.me\//i.test(u)?u.replace(/\/+$/,'')+'/'+amt.toFixed(2)+'GBP':u}
+function payLink(amt){if(!o.pay)return'';var u=/^https?:/.test(o.pay)?o.pay:'https://'+o.pay;return/paypal\.me\//i.test(u)?u.replace(/\/+$/,'')+'/'+amt.toFixed(2)+'GBP':/monzo\.me\//i.test(u)?u.replace(/\/+$/,'')+'/'+amt.toFixed(2):u}
 function draw(){var t=Q?total():{t:o.tot,v:0,sub:o.tot};document.getElementById('tot').textContent=gbp(t.t);
 document.getElementById('vat').textContent=o.v?('Includes VAT at '+o.v+'%: '+gbp(t.v)):'';
 var pc=document.getElementById('payc'),ph='',dep=Q?(o.dep?t.t*o.dep/100:0):t.t;
