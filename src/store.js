@@ -109,7 +109,7 @@ function schedulePush() {
 // A record changed again while its batch was sending stays pending and goes in the next push.
 let pushing = false
 async function push() {
-  if (!status.signedIn || !navigator.onLine || pushing) return
+  if (!status.signedIn || !myId || !navigator.onLine || pushing) return
   pushing = true
   try {
     const ids = Object.keys(pending).filter(id => records[id])
@@ -117,7 +117,7 @@ async function push() {
     for (let i = 0; i < ids.length; i += 200) {
       const batch = ids.slice(i, i + 200).map(id => records[id])
       const sent = Object.fromEntries(batch.map(r => [r.id, r.updated_at]))
-      const { error } = await supabase.from('records').upsert(batch.map(r => ({ id: r.id, kind: r.kind, job_id: r.job_id, data: r.data, deleted: r.deleted })))
+      const { error } = await supabase.from('records').upsert(batch.map(r => ({ owner: myId, id: r.id, kind: r.kind, job_id: r.job_id, data: r.data, deleted: r.deleted })), { onConflict: 'owner,id' })
       if (error) { status.error = error.message; save(); emit(); return }
       Object.keys(sent).forEach(id => { if (records[id]?.updated_at === sent[id]) delete pending[id] })
       save()
@@ -126,6 +126,22 @@ async function push() {
     emit()
   } finally { pushing = false }
   if (Object.keys(pending).length) schedulePush()
+}
+
+// TradeSolo is used by many tradespeople: every row in the cloud belongs to one login (owner),
+// and files go in a folder named after that login. See supabase/tradesolo-setup.sql.
+let myId = null
+const LS_UID = P + 'cloud_uid'
+const cloudPath = path => `${myId}/${path}`
+// A login signing in on this phone for the first time: send everything already on the phone up to it
+function adoptLogin(id) {
+  myId = id
+  if (localStorage.getItem(LS_UID) === id) return
+  Object.keys(records).forEach(k => { pending[k] = true })
+  localStorage.removeItem(LS_SYNC)
+  localStorage.removeItem(LS_FILES_SEEDED)
+  localStorage.setItem(LS_UID, id)
+  save()
 }
 
 function applyRemote(row) {
@@ -139,7 +155,7 @@ async function pull() {
   let latest = since
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase.from('records').select('*')
-      .gt('updated_at', since).order('updated_at').range(from, from + 999)
+      .eq('owner', myId).gt('updated_at', since).order('updated_at').range(from, from + 999)
     if (error) throw error
     data.forEach(row => { applyRemote(row); if (row.updated_at > latest) latest = row.updated_at })
     if (data.length < 1000) break
@@ -157,7 +173,7 @@ async function startSync() {
     uploadPendingFiles() // photos and documents can take a while, so the app carries on meanwhile
     if (!channel) {
       channel = supabase.channel('records-live')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'records' }, payload => {
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'records', filter: `owner=eq.${myId}` }, payload => {
           const row = payload.new
           if (!row || !row.id) return
           applyRemote(row)
@@ -177,11 +193,14 @@ export async function initCloud() {
   if (!cloudEnabled) return
   const { data } = await supabase.auth.getSession()
   status.signedIn = !!data.session
+  if (data.session) adoptLogin(data.session.user.id)
   status.ready = true
   emit()
   supabase.auth.onAuthStateChange((_e, session) => {
     const was = status.signedIn
     status.signedIn = !!session
+    if (session) adoptLogin(session.user.id)
+    else { myId = null; if (channel) { supabase.removeChannel(channel); channel = null } }
     emit()
     if (session && !was) startSync()
   })
@@ -198,8 +217,8 @@ export async function signIn(email, password) {
 export async function signUp(email, password) {
   const { error } = await supabase.auth.signUp({ email, password })
   if (error) throw error
-  // The database confirms the very first account automatically, so sign straight in.
-  await signIn(email, password)
+  try { await signIn(email, password) }
+  catch (e) { if (/confirm/i.test(e.message)) throw new Error('Nearly there: open the email we just sent you and press the link, then come back and sign in.'); throw e }
 }
 export async function signOut() { await supabase.auth.signOut() }
 
@@ -225,7 +244,7 @@ const LS_FILES = P + 'files_pending', LS_FILES_SEEDED = P + 'files_seeded'
 let filesPending = load(LS_FILES, {})
 const saveFilesPending = () => localStorage.setItem(LS_FILES, JSON.stringify(filesPending))
 async function uploadOne(path, blob) {
-  const { error } = await supabase.storage.from('docs').upload(path, blob, { upsert: true, contentType: blob.type || 'application/octet-stream' })
+  const { error } = await supabase.storage.from('docs').upload(cloudPath(path), blob, { upsert: true, contentType: blob.type || 'application/octet-stream' })
   if (error) throw error
 }
 let uploadingFiles = false
@@ -262,8 +281,8 @@ export async function saveFile(path, blob) {
 export async function getFile(path) {
   const local = await idbDo('readonly', st => st.get(path))
   if (local) return local
-  if (cloudEnabled) {
-    const { data, error } = await supabase.storage.from('docs').download(path)
+  if (cloudEnabled && myId) {
+    const { data, error } = await supabase.storage.from('docs').download(cloudPath(path))
     if (error) throw error
     idbDo('readwrite', st => st.put(data, path)).catch(() => {})
     return data
@@ -273,7 +292,7 @@ export async function getFile(path) {
 export async function deleteFile(path) {
   await idbDo('readwrite', st => st.delete(path)).catch(() => {})
   if (filesPending[path]) { delete filesPending[path]; saveFilesPending() }
-  if (cloudEnabled && status.signedIn) await supabase.storage.from('docs').remove([path])
+  if (cloudEnabled && status.signedIn && myId) await supabase.storage.from('docs').remove([cloudPath(path)])
 }
 
 // Files shared into the app from WhatsApp / email via the Android share menu

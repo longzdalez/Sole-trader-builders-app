@@ -3,7 +3,7 @@
 const TRADE_ID = 'builder';
 // Release stamp, filled in at build time. It changes with every release so phones notice the update.
 const RELEASE = '__RELEASE__';
-const CACHE = 'sole-work-' + TRADE_ID + '-v4';
+const CACHE = 'sole-work-' + TRADE_ID + '-v6';
 const OTHER_APPS = ['electrician', 'plumber', 'roofer', 'bricklayer', 'plasterer', 'carpenter', 'decorator', 'tiler', 'landscaper'];
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon-192.png'];
 

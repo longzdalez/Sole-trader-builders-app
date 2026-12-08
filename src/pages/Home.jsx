@@ -334,11 +334,11 @@ export default function Home() {
       <header className="home-hero">
         <div className="hero-pattern" aria-hidden="true" />
         <div className="hh-top">
-          <Logo />
+          <button className="logo-home" aria-label="Home" onClick={() => { vibrate(10); setPage(0); window.scrollTo({ top: 0, behavior: 'smooth' }); document.querySelectorAll('.pview-page').forEach(el => el.scrollTo?.({ top: 0, behavior: 'smooth' })); if (location.hash && location.hash !== '#/') nav('/') }}><Logo /></button>
           {(setupDone.yours || setupDone.help) && <button className="hh-btn" onClick={showSetup} aria-label="Show Make the app yours and How to use the app again"><Icon name="help" size={21} /></button>}
           <button className="hh-btn" onClick={() => nav('/search')} aria-label="Search"><Icon name="search" size={20} /></button>
           <button className="hh-btn" onClick={() => nav('/settings')} aria-label="Settings">
-            {cloudEnabled && <span className={'sync-dot ' + (st.signedIn && !st.error ? 'ok' : 'bad')} />}
+            {cloudEnabled && st.signedIn && <span className={'sync-dot ' + (st.signedIn && !st.error ? 'ok' : 'bad')} />}
             <Icon name="settings" size={20} /></button>
         </div>
         <div className="hh-row">

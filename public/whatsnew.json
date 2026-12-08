@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-08-03",
+    "title": "Cloud backup",
+    "items": [
+      {
+        "title": "Keep everything safe online",
+        "text": "Go to Settings → Cloud backup and create a login with your email. Everything on your phone is copied to your own private space online, and only you can see it. Sign in on a new phone and it all comes back."
+      },
+      {
+        "title": "Still works without it",
+        "text": "You don't have to sign in. The app works just the same on your phone without it."
+      }
+    ]
+  },
+  {
     "id": "2026-12-08-02",
     "title": "New diary, photos on quotes, and easier card payments",
     "items": [
@@ -14,6 +28,10 @@
       {
         "title": "Card payments",
         "text": "Monzo.me payment links now fill in the amount for your customer, just like PayPal.me links."
+      },
+      {
+        "title": "Logo takes you home",
+        "text": "Tap your logo at the top left to jump back to the start of the home page."
       }
     ]
   },

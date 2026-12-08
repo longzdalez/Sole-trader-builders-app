@@ -1,5 +1,6 @@
-// Fill these in to switch on live sync between phones.
+// TradeSolo cloud backup (Supabase project "tradesolo"). The publishable key is safe to be public:
+// row level security (supabase/tradesolo-setup.sql) means each login only sees its own data.
 window.APP_CONFIG = {
-  supabaseUrl: '',
-  supabaseKey: ''
+  supabaseUrl: 'https://hgkqdpgwamvieyodaxjr.supabase.co',
+  supabaseKey: 'sb_publishable_9F8wedVKx_4twnQhFq6uBg_UxSA6_PX'
 }

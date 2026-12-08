@@ -11,7 +11,7 @@ import Materials, { Folder } from './pages/Materials'
 import Money from './pages/Money'
 import Schedule from './pages/Schedule'
 import Invoices, { InvoiceEdit } from './pages/Invoices'
-import Settings, { SignIn, applyDisplay } from './pages/Settings'
+import Settings, { applyDisplay } from './pages/Settings'
 import Extras from './pages/Extras'
 import Photos from './pages/Photos'
 import Snags from './pages/Snags'
@@ -29,7 +29,7 @@ import Reports from './pages/Reports'
 import WhatsNew from './WhatsNew'
 import Checklists from './pages/Checklists'
 import { Accept, Enquiry } from './Incoming'
-import { Logo, UndoBar } from './ui'
+import { UndoBar } from './ui'
 import { startReminders } from './reminders'
 import AlarmPopup from './AlarmPopup'
 import { applyTheme } from './theme'
@@ -43,15 +43,7 @@ function App() {
   const r = useRoute()
   const st = useStatus()
   if (!st.ready) return null
-  if (cloudEnabled && !st.signedIn && r[0] !== 'settings') {
-    return (
-      <div className="page welcome">
-        <Logo big />
-        <p className="muted">Jobs, materials, money and invoices in one place.</p>
-        <div className="card"><SignIn /></div>
-      </div>
-    )
-  }
+  // Cloud backup is optional (Settings → Cloud backup), so nobody is ever locked out of what's on their phone
   let page, jobId = null
   if (r[0] === 'job' && r[1]) {
     jobId = r[1]

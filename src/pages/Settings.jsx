@@ -1,6 +1,6 @@
 import { P } from '../trades'
 import { useRef, useState, useEffect } from 'react'
-import { put, useRecord, signIn, signUp } from '../store'
+import { put, useRecord, signIn, signUp, signOut, cloudEnabled, useStatus, supabase } from '../store'
 import { Icon, TopBar, Field } from '../ui'
 import { nav, back } from '../router'
 import { BackupCard } from '../Backup'
@@ -167,13 +167,32 @@ export function SignIn() {
   }
   return (
     <div className="signin">
-      <p className="small">Sign in with your email and password to back your jobs up online.</p>
+      <p className="small">Sign in with your email and password to keep everything safe online and see it on any phone.</p>
       <Field label="Email" type="email" value={email} onChange={setEmail} live />
       <label className="field"><span>Password</span><input type="password" value={pw} onChange={e => setPw(e.target.value)} /></label>
       {err && <p className="error">{err}</p>}
       <button className="btn primary wide" disabled={busy} onClick={() => go(signIn)}>Sign in</button>
       <button className="btn ghost wide" disabled={busy} onClick={() => { if (pw.length < 6) return setErr('Use a password of at least 6 characters'); go(signUp) }}>First time? Create your login</button>
     </div>
+  )
+}
+
+// Cloud backup: optional. The app works fully without it; signing in copies everything on this phone up to your own private space.
+function CloudCard() {
+  const st = useStatus()
+  const [email, setEmail] = useState('')
+  useEffect(() => { if (st.signedIn) supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email || '')) }, [st.signedIn])
+  if (!cloudEnabled) return null
+  return (
+    <section className="card">
+      <div className="card-head"><h2>Cloud backup</h2></div>
+      {st.signedIn ? <>
+        <p className="small" style={{ marginTop: 0 }}><b>{st.error ? 'Not backed up right now' : st.syncing ? 'Backing up…' : 'Everything is backed up'}</b>{email ? ` · ${email}` : ''}</p>
+        {st.error && <p className="error">{st.error}</p>}
+        <p className="small muted">Your jobs, money, quotes and photos are copied to your own private space online. Sign in with the same email on a new phone and it all comes back. Only you can see it.</p>
+        <button className="btn ghost wide" onClick={() => { if (confirm('Sign out of cloud backup? Everything stays on this phone.')) signOut() }}>Sign out</button>
+      </> : <SignIn />}
+    </section>
   )
 }
 
@@ -205,6 +224,7 @@ export default function Settings() {
         <TradesCard />
         <YourBusinessCard />
         <ThemeCard />
+        <CloudCard />
         <BackupCard />
         <RemindersCard />
         <AccountantCard />
