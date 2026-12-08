@@ -12,6 +12,7 @@ const PATTERNS = {
   grain: `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><g ${S}><path d="M0 12c30-8 60 8 120 0M0 30c40 10 70-10 120 0M0 48c30-6 70 8 120-2"/><ellipse cx="70" cy="30" rx="8" ry="4"/></g></svg>`,
   roller: `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><g ${S}><rect x="14" y="16" width="34" height="12" rx="4"/><path d="M48 22h6v14H31v14"/><path d="M60 64c8 10 24 10 32 0M56 80c10 8 26 8 36 0"/></g></svg>`,
   grid: `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><g ${S}><rect x="3" y="3" width="42" height="42" rx="2"/><path d="M24 3v42M3 24h42"/></g></svg>`,
+  strata: `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="72"><g ${S}><path d="M0 14c20-6 40 6 60 0s40-6 60 0M0 38c24 6 48-6 72 0s32 4 48 0M0 62c18-4 42 4 62-2s38 2 58 0"/><circle cx="30" cy="26" r="2.5"/><circle cx="88" cy="50" r="3"/><circle cx="52" cy="50" r="1.8"/></g></svg>`,
   leaves: `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><g ${S}><path d="M20 60c0-22 16-34 34-34 0 22-14 34-34 34zM20 60l22-22"/><path d="M62 86c0-12 9-20 20-20 0 12-8 20-20 20z"/></g></svg>`,
 }
 
