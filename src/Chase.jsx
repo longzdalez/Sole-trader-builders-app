@@ -9,11 +9,14 @@ import { payUrl } from './payments'
 import { reviewMessage } from './pages/Reports'
 import { useSettings } from './pages/Settings'
 import { nav } from './router'
+import { useState } from 'react'
+import { WriteMessageSheet, aiPossible } from './WriteMessage'
 
 const daysSince = d => d ? Math.floor((new Date(today()) - new Date(d)) / 864e5) : 0
 
 export default function ChaseCard() {
   const { business: b } = useSettings()
+  const [ai, setAi] = useState(null)
   const t = today()
   const jobs = useList('job')
   const invs = useList('invoice', r => r.data.status === 'sent')
@@ -47,9 +50,13 @@ export default function ChaseCard() {
           <button className="chase-info" onClick={() => it.r ? nav(`/job/${it.r.job_id}/invoice/${it.r.id}`) : nav(`/job/${it.job.id}`)}>
             <b>{it.kind}{it.r ? ' ' + it.r.data.number : ''} · {it.name || 'No name'}</b><span className="small muted">{it.why}</span>
           </button>
+          {aiPossible() && <button className="btn small ghost ai-mini" aria-label="Write it with AI" onClick={() => setAi(it)}><span className="ai-spark">✦</span></button>}
           <button className="btn small primary" onClick={() => send(it)}><Icon name={it.kind === 'Review' ? 'star' : 'chat'} size={16} /> {it.kind === 'Review' ? 'Ask' : 'Chase'}</button>
         </div>
       ))}
+      {ai && <WriteMessageSheet job={ai.job || jobOf(ai.r)} onClose={() => setAi(null)} preset={ai.kind === 'Review' ? { purpose: 'thank_review', phone: ai.phone } : {
+        purpose: ai.kind === 'Quote' ? 'quote_follow_up' : 'chase_payment', overdue: ai.kind === 'Invoice', phone: ai.phone, customer: ai.name,
+        amount: invoiceTotals(ai.r.data).total, invoice: ai.r.data.number, due: ai.r.data.due ? niceDate(ai.r.data.due) : '' }} />}
     </section>
   )
 }

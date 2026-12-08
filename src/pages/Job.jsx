@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { WriteMessageSheet, aiPossible } from '../WriteMessage'
 import { useRecord, update, useList, list } from '../store'
 import { Icon, TopBar, Field, Empty, PromptSheet, Sheet } from '../ui'
 import { ProfitRing, Glyph } from '../ui2'
@@ -332,6 +333,7 @@ export default function JobInfo({ id }) {
   useList('money', r => r.job_id === id)
   useList('invoice', r => r.job_id === id)
   const [tpl, setTpl] = useState(false)
+  const [write, setWrite] = useState(false)
   if (!job) return <JobShell job={null} />
   const d = job.data
   const set = patch => update(job.id, patch)
@@ -411,6 +413,7 @@ export default function JobInfo({ id }) {
           {d.clientPhone && <a className="contact-act" href={`tel:${d.clientPhone}`}><span className="ca-ic green"><Icon name="phone" size={20} /></span>Call</a>}
           {d.clientPhone && <button className="contact-act" onClick={() => whatsApp(d.clientPhone, '')}><span className="ca-ic wa"><Icon name="chat" size={20} /></span>WhatsApp</button>}
           {d.clientPhone && <button className="contact-act" onClick={() => whatsApp(d.clientPhone, `Hi${d.client ? ' ' + d.client.split(' ')[0] : ''}, just to let you know I'm on my way now. See you shortly.`)}><span className="ca-ic orange"><Icon name="car" size={20} /></span>On my way</button>}
+          {aiPossible() && <button className="contact-act" onClick={() => setWrite(true)}><span className="ca-ic orange"><span className="ai-spark">✦</span></span>Write it for me</button>}
           {d.clientEmail && <a className="contact-act" href={`mailto:${d.clientEmail}`}><span className="ca-ic orange"><Icon name="mail" size={20} /></span>Email</a>}
           {d.address && <a className="contact-act" target="_blank" rel="noreferrer" href={`https://maps.google.com/?q=${encodeURIComponent(d.address)}`}><span className="ca-ic white"><Glyph name="pin" size={20} /></span>Directions</a>}
         </div>}
@@ -442,6 +445,7 @@ export default function JobInfo({ id }) {
       </section>
       </section>
       </div>
+      {write && <WriteMessageSheet job={job} preset={{ purpose: d.status === 'finished' ? 'thank_review' : 'job_update' }} onClose={() => setWrite(false)} />}
       <PromptSheet open={tpl} onClose={() => setTpl(false)} title="Save as a template" label="Template name" initial={d.name ? d.name + ' template' : ''}
         placeholder="e.g. Kitchen fit" saveLabel="Save template" onSave={n => { saveTemplate(id, n || 'Template'); alert('Template saved. Pick it next time you make a new job.') }}>
         <p className="small muted">This remembers this job's material folders and items, and the schedule, so your next similar job starts filled in.</p>
