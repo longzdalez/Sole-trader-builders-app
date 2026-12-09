@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ask for a quote</title>
+<style>
+:root{--c:#2f7a57;--a:#ff9f55}*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f5f4;color:#1e2824}
+header{background:var(--c);color:#fff;padding:22px 18px 18px;border-bottom:5px solid var(--a)}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.85}
+main{max-width:600px;margin:0 auto;padding:16px}.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+label{display:block;font-weight:600;margin-top:10px}input,textarea,select{width:100%;font:inherit;font-size:17px;padding:12px;border:2px solid #d5ddd9;border-radius:10px;margin-top:4px}
+.btn{display:block;width:100%;font-size:17px;font-weight:700;padding:15px;border-radius:12px;border:0;margin-top:12px;cursor:pointer}
+.go{background:var(--c);color:#fff}.ghost{background:#fff;color:var(--c);border:2px solid var(--c)}.muted{color:#6a756f;font-size:14px}
+</style></head><body>
+<header><h1 id="bn">Ask for a quote</h1><p>Tell us about the job and we'll get back to you.</p></header>
+<main><form class="card" id="f">
+<label>Your name<input name="n" required autocomplete="name"></label>
+<label>Phone<input name="p" type="tel" required autocomplete="tel"></label>
+<label>Address of the job<textarea name="a" rows="2" autocomplete="street-address"></textarea></label>
+<label>What do you need doing?<textarea name="w" rows="4" required></textarea></label>
+<label>When would suit you?<select name="t"><option>As soon as possible</option><option>In the next few weeks</option><option>In the next few months</option><option>Just getting prices</option></select></label>
+<div id="btns"></div><p class="muted">Your details go only to this business.</p>
+</form></main>
+<script>
+(function(){var o;try{o=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return}
+var b=o.b||{},r=document.documentElement.style;r.setProperty('--c',b.c||'#2f7a57');r.setProperty('--a',b.a||'#ff9f55');
+document.getElementById('bn').textContent=(b.n||'Ask for a quote');document.title='Ask '+(b.n||'us')+' for a quote';
+var h='';if(b.p)h+='<button class="btn go" data-via="wa">Send by WhatsApp</button>';if(b.e)h+='<button class="btn '+(b.p?'ghost':'go')+'" data-via="mail">Send by email</button>';if(b.p)h+='<button class="btn ghost" data-via="sms">Send by text</button>';
+document.getElementById('btns').innerHTML=h;
+var f=document.getElementById('f');f.addEventListener('submit',function(e){e.preventDefault()});
+f.addEventListener('click',function(e){var v=e.target.dataset&&e.target.dataset.via;if(!v)return;if(!f.reportValidity())return;
+var d={n:f.n.value.trim(),p:f.p.value.trim(),a:f.a.value.trim(),w:f.w.value.trim(),t:f.t.value},
+code=btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+txt='New enquiry from '+d.n+' ('+d.p+')\n'+(d.a?d.a+'\n':'')+d.w+'\nWhen: '+d.t+'\n\nTap to add it as a job in your app: '+o.app+'#/enquiry?d='+code,
+n=String(b.p||'').replace(/[^\d+]/g,'');n=n[0]==='+'?n.slice(1):n.slice(0,2)==='00'?n.slice(2):n[0]==='0'?'44'+n.slice(1):n;
+if(v==='wa')location.href='https://wa.me/'+n+'?text='+encodeURIComponent(txt);
+if(v==='sms')location.href='sms:'+(b.p||'')+'?body='+encodeURIComponent(txt);
+if(v==='mail')location.href='mailto:'+(b.e||'')+'?subject='+encodeURIComponent('New enquiry from '+d.n)+'&body='+encodeURIComponent(txt)});
+})();
+</script></body></html>

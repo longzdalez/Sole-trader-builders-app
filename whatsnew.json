@@ -1,0 +1,202 @@
+[
+  {
+    "id": "2026-12-09-03",
+    "title": "AI on the home page, tidier Settings",
+    "items": [
+      {
+        "title": "AI helper on the home page",
+        "text": "Talk a quote and Write a message are now right on the home page, under the quick buttons."
+      },
+      {
+        "title": "Talk a quote uses your prices",
+        "text": "Say your own prices, like £2,000 labour and £100 materials, and it uses exactly those. Name the customer and it fills them in too."
+      },
+      {
+        "title": "Settings in a better order",
+        "text": "Your business first, then your data and backups, then how the app looks. Help and feedback are at the bottom."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-09-02",
+    "title": "New: AI helpers ✦",
+    "items": [
+      {
+        "title": "Talk a quote",
+        "text": "On Price a job, describe the job in your own words (or with the microphone on your keyboard) and tap Work it out. AI suggests the materials, using your own prices where it can, and the days. Tick what you want and tap Add these."
+      },
+      {
+        "title": "Write it for me",
+        "text": "On any job, and on each To chase item, tap ✦ to have a message written for you: chasing a payment, following up a quote, running late, asking for a review and more. You check it before it's sent."
+      },
+      {
+        "title": "Good to know",
+        "text": "AI needs signal and a Cloud backup login (Settings). It can get things wrong, so always check before you send."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-09-01",
+    "title": "Run it with a partner",
+    "items": [
+      {
+        "title": "Partnerships",
+        "text": "In Settings, choose Partnership and put in both names. Every payment then says who paid it or whose account it went into, each job can be one partner's, and the Money centre shows who owes who, with a Settle up button and Owed between you notes."
+      },
+      {
+        "title": "Any split",
+        "text": "Split the profit 50/50 or however you like, and give any job its own split (say 70/30 when one of you did most of the work)."
+      },
+      {
+        "title": "Two phones, one business",
+        "text": "Both partners sign in under Cloud backup, then one taps Invite and sends the code. After that you both see the same jobs and money."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-08-06",
+    "title": "Groundworks is here, and more for decorators",
+    "items": [
+      {
+        "title": "Groundworks",
+        "text": "Pick Groundworks in Settings → Your trades. You get aggregates, ready-mix, mesh and DPM, drainage, ducting, kerbs and plant hire, plus calculators for trenches and footings, concrete slabs, sub-base and drain runs."
+      },
+      {
+        "title": "Decorating",
+        "text": "More materials (outside paints, stains, varnish, tools and coving) and a new calculator for painting the outside walls of a house."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-08-05",
+    "title": "Tell us what you think",
+    "items": [
+      {
+        "title": "Send feedback",
+        "text": "Tap the speech bubble at the top of the home page (or Settings → Send feedback) to tell us about a problem, an idea or something you like. It opens your email with everything filled in."
+      },
+      {
+        "title": "Safer if something goes wrong",
+        "text": "If a screen ever hits a problem, you'll see a friendly message with a button to send us a report. Your jobs and money are always safe."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-08-04",
+    "title": "Bank check: make sure nothing's missing from your tax",
+    "items": [
+      {
+        "title": "Upload a bank statement",
+        "text": "Go to Tax & accounts → Bank check and upload the CSV file from your banking app. Every line is checked against the payments already in the app."
+      },
+      {
+        "title": "See what's missing",
+        "text": "Money in that isn't in the app could be taxable, and money out could be a cost you can claim. Each line gets a hint, like \"builders' merchant: probably a business cost\". Add it with one tap, or mark it as personal."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-08-03",
+    "title": "Cloud backup",
+    "items": [
+      {
+        "title": "Keep everything safe online",
+        "text": "Go to Settings → Cloud backup and create a login with your email. Everything on your phone is copied to your own private space online, and only you can see it. Sign in on a new phone and it all comes back."
+      },
+      {
+        "title": "Still works without it",
+        "text": "You don't have to sign in. The app works just the same on your phone without it."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-08-02",
+    "title": "New diary, photos on quotes, and easier card payments",
+    "items": [
+      {
+        "title": "Week diary",
+        "text": "The Calendar tab now opens on a week view. Tap + on any day to book a visit with a time. Tap a visit to move it, remind the customer or send On my way, and tick it when it's done. Today's visits also show on Today. Month still shows your jobs as before."
+      },
+      {
+        "title": "Photos on quote lines",
+        "text": "Every line on a quote or invoice has Add a photo. The photos go on the PDF under Photos, so customers can see what they're paying for."
+      },
+      {
+        "title": "Card payments",
+        "text": "Monzo.me payment links now fill in the amount for your customer, just like PayPal.me links."
+      },
+      {
+        "title": "Logo takes you home",
+        "text": "Tap your logo at the top left to jump back to the start of the home page."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-08-01",
+    "title": "Welcome to TradeSolo: a fresh new look",
+    "items": [
+      {
+        "title": "New name",
+        "text": "The app is now called TradeSolo. All your jobs, money and settings are just as you left them."
+      },
+      {
+        "title": "More 3D",
+        "text": "Cards, buttons and icons now stand up off the page and press down when you tap them, so everything is easier to spot."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-04-03",
+    "title": "Send job documents, and turn photos into PDFs",
+    "items": [
+      {
+        "title": "Send a document",
+        "text": "Hold a document in a job and tap Send. The real file goes to WhatsApp, email or text, not a link."
+      },
+      {
+        "title": "Photos to PDF",
+        "text": "Hold a photo and tap Save as PDF. Or tap Select, pick several photos of paperwork and tap Make one PDF. Everything stays on your phone."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-04-02",
+    "title": "Customers can now accept quotes and pay from a link",
+    "items": [
+      {
+        "title": "Customer link on quotes",
+        "text": "Open a quote and tap Send customer link. Your customer sees it in your colours, ticks any extras they want, accepts, and can pay a deposit. Their reply marks the quote as accepted in your app."
+      },
+      {
+        "title": "Optional extras",
+        "text": "Tick Optional extra on any quote line, like a splashback or lights. It stays out of the total until the customer picks it."
+      },
+      {
+        "title": "To chase",
+        "text": "A new card on Home lists quotes with no answer, invoices that are late, and finished jobs to ask for a Google review. One tap opens WhatsApp with the message ready."
+      },
+      {
+        "title": "Enquiry form",
+        "text": "In Settings, share your enquiry form on your website or Facebook page. Tap a customer's message and it becomes a new job."
+      },
+      {
+        "title": "Checklists, On my way and Reports",
+        "text": "Every job has a Checklists button (risk assessment, start, handover). The job page has an On my way text, and Home has a new Reports page with profit, money owed and best customers."
+      }
+    ]
+  },
+  {
+    "id": "2026-12-04-01",
+    "title": "The microphone now fits the page you're on",
+    "items": [
+      {
+        "title": "Say it where it belongs",
+        "text": "Each page's microphone only adds that page's things: to-dos, materials, money, schedule, extras, snags or hours."
+      },
+      {
+        "title": "Price book by voice",
+        "text": "Say, 2.5mm twin and earth, 52 pounds a roll from Screwfix, and it goes in your price book."
+      }
+    ]
+  }
+]

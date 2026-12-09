@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Your quote</title>
+<style>
+:root{--c:#2f7a57;--a:#ff9f55}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f5f4;color:#1e2824}
+header{background:var(--c);color:#fff;padding:22px 18px 18px;border-bottom:5px solid var(--a)}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.85;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+h2{font-size:17px;margin:0 0 10px;color:var(--c)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #eef1ef}
+.row:last-child{border:0}.row small{display:block;color:#6a756f}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #eef1ef}
+.opt input{width:24px;height:24px;margin-top:2px;accent-color:var(--c)}
+.opt label{flex:1}.opt b{white-space:nowrap}
+.total{display:flex;justify-content:space-between;font-size:20px;font-weight:800;color:var(--c);padding-top:10px}
+.muted{color:#6a756f;font-size:14px}
+input[type=text]{width:100%;font-size:17px;padding:12px;border:2px solid #d5ddd9;border-radius:10px;margin:6px 0 12px}
+.btn{display:block;width:100%;text-align:center;font-size:17px;font-weight:700;padding:15px;border-radius:12px;border:0;margin:8px 0;text-decoration:none;cursor:pointer}
+.go{background:var(--c);color:#fff}.pay{background:var(--a);color:#1e2824}.ghost{background:#fff;color:var(--c);border:2px solid var(--c)}
+.done{background:#e6f4ec;color:#1d5c3e;padding:14px;border-radius:12px;font-weight:600}
+</style></head><body>
+<header><h1 id="bn">Quote</h1><p id="sub"></p></header>
+<main id="m"><div class="card">This link doesn't look right. Please ask for it to be sent again.</div></main>
+<script>
+(function(){
+var s=location.hash.slice(1),o;try{o=JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return}
+var b=o.b||{},Q=o.t==='q',m=document.getElementById('m');
+document.documentElement.style.setProperty('--c',b.c||'#2f7a57');document.documentElement.style.setProperty('--a',b.a||'#ff9f55');
+document.title=(Q?'Quote ':'Invoice ')+(o.no||'')+' from '+(b.n||'');
+document.getElementById('bn').textContent=b.n||'Your quote';
+document.getElementById('sub').textContent=(Q?'Quote ':'Invoice ')+(o.no||'')+(o.j?' · '+o.j:'');
+var gbp=function(v){return '£'+(+v).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})};
+var esc=function(t){return String(t||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var nice=function(d){if(!d)return'';var x=new Date(d+'T12:00');return x.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})};
+var main=(o.L||[]).filter(function(l){return!l[3]}),opts=[];(o.L||[]).forEach(function(l,i){if(l[3])opts.push([l,i])});
+var h='<div class="card"><h2>'+(o.cl?'For '+esc(o.cl):(Q?'Your quote':'Your invoice'))+'</h2>';
+main.forEach(function(l){h+='<div class="row"><span>'+esc(l[0])+(l[1]?'<small>'+esc(l[1])+'</small>':'')+'</span><b>'+gbp(l[2])+'</b></div>'});
+h+='</div>';
+if(Q&&opts.length){h+='<div class="card"><h2>Optional extras</h2><p class="muted">Tick any you would like added.</p>';
+opts.forEach(function(p){h+='<div class="opt"><input type="checkbox" id="x'+p[1]+'" data-i="'+p[1]+'" data-v="'+p[0][2]+'"><label for="x'+p[1]+'">'+esc(p[0][0])+(p[0][1]?'<br><span class="muted">'+esc(p[0][1])+'</span>':'')+'</label><b>+ '+gbp(p[0][2])+'</b></div>'});h+='</div>'}
+h+='<div class="card"><div id="vat" class="muted"></div><div class="total"><span>'+(Q?'Total':'Total due')+'</span><span id="tot"></span></div>';
+h+='<p class="muted">'+(Q?(o.du?'Valid until '+nice(o.du)+'. ':''):(o.du?'Due '+nice(o.du)+'. ':''))+esc(o.notes)+'</p></div>';
+if(Q){h+='<div class="card" id="acc"><h2>Happy to go ahead?</h2><label class="muted" for="nm">Your name</label><input type="text" id="nm" value="'+esc(o.cl)+'" autocomplete="name">';
+if(b.p)h+='<button class="btn go" data-via="wa">Accept by WhatsApp</button>';
+if(b.e)h+='<button class="btn '+(b.p?'ghost':'go')+'" data-via="mail">Accept by email</button>';
+if(b.p)h+='<button class="btn ghost" data-via="sms">Accept by text</button>';
+h+='<p class="muted">Questions? '+(b.p?'Call <a href="tel:'+esc(b.p)+'">'+esc(b.p)+'</a>':'Reply to the message this came in.')+'</p></div>'}
+h+='<div class="card" id="payc"></div>';
+if(o.terms)h+='<p class="muted">'+esc(o.terms)+'</p>';
+m.innerHTML=h;
+function chosen(){return Array.prototype.slice.call(m.querySelectorAll('.opt input:checked'))}
+function total(){var base=main.reduce(function(s,l){return s+l[2]},0),x=chosen().reduce(function(s,c){return s+ +c.dataset.v},0),sub=base+x,v=sub*(o.v||0)/100;return{sub:sub,v:v,t:sub+v}}
+function payLink(amt){if(!o.pay)return'';var u=/^https?:/.test(o.pay)?o.pay:'https://'+o.pay;return/paypal\.me\//i.test(u)?u.replace(/\/+$/,'')+'/'+amt.toFixed(2)+'GBP':/monzo\.me\//i.test(u)?u.replace(/\/+$/,'')+'/'+amt.toFixed(2):u}
+function draw(){var t=Q?total():{t:o.tot,v:0,sub:o.tot};document.getElementById('tot').textContent=gbp(t.t);
+document.getElementById('vat').textContent=o.v?('Includes VAT at '+o.v+'%: '+gbp(t.v)):'';
+var pc=document.getElementById('payc'),ph='',dep=Q?(o.dep?t.t*o.dep/100:0):t.t;
+if(o.pay&&dep>0)ph+='<h2>'+(Q?'Deposit':'Pay now')+'</h2>'+(Q?'<p class="muted">A '+o.dep+'% deposit of '+gbp(dep)+' books your job in.</p>':'')+'<a class="btn pay" target="_blank" rel="noopener" href="'+esc(payLink(dep))+'">Pay '+gbp(dep)+' by card</a>';
+if(o.bank&&(!Q||dep>0))ph+=(ph?'':'<h2>'+(Q?'Deposit':'How to pay')+'</h2>')+'<p class="muted">Or bank transfer: '+esc(o.bank[0])+', sort code '+esc(o.bank[1])+', account '+esc(o.bank[2])+'. Reference: '+esc(o.no)+'</p>';
+pc.innerHTML=ph;pc.style.display=ph?'':'none'}
+m.addEventListener('change',draw);draw();
+m.addEventListener('click',function(e){var v=e.target.dataset&&e.target.dataset.via;if(!v)return;
+var name=document.getElementById('nm').value.trim();if(!name){alert('Please put your name in first.');return}
+var t=total(),c=chosen(),xs=c.map(function(x){return x.dataset.i}),
+back=o.app+'#/accept/'+o.jid+'/'+o.id+'?x='+xs.join(',')+'&by='+encodeURIComponent(name),
+txt='Hi, I accept quote '+o.no+(o.j?' ('+o.j+')':'')+' for '+gbp(t.t)+'.'+(c.length?' Including: '+c.map(function(x){return(o.L[x.dataset.i]||[])[0]}).join(', ')+'.':'')+' '+name+'\n\nTap to record it in your app: '+back,
+n=String(b.p||'').replace(/[^\d+]/g,'');n=n[0]==='+'?n.slice(1):n.slice(0,2)==='00'?n.slice(2):n[0]==='0'?'44'+n.slice(1):n;
+if(v==='wa')location.href='https://wa.me/'+n+'?text='+encodeURIComponent(txt);
+if(v==='sms')location.href='sms:'+(b.p||'')+'?body='+encodeURIComponent(txt);
+if(v==='mail')location.href='mailto:'+(b.e||'')+'?subject='+encodeURIComponent('Quote '+o.no+' accepted')+'&body='+encodeURIComponent(txt);
+document.getElementById('acc').insertAdjacentHTML('beforeend','<div class="done">Thank you. Send the message that has opened and '+esc(b.n||'we')+' will be in touch.</div>')});
+})();
+</script></body></html>
