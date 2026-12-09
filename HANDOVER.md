@@ -8,7 +8,7 @@ This copy is the **one-person (sole trader) version** of the BP Builders app, ma
 - Sync (Supabase) is still off (`public/config.js` empty).
 - **Tax & accounts** page (`src/pages/Accounts.jsx`, route `#/accounts`): MTD quarterly figures under HMRC headings, Xero and QuickBooks bank-statement CSVs, HMRC links. No direct API links to HMRC, Xero or QuickBooks (those need registered developer apps and a server).
 - **Card payments:** Settings → payment link (`business.payLink`), shown as Pay by card on invoice PDFs and in client messages (`src/payments.js`).
-- **Android app (Google Play):** `.github/workflows/android.yml` builds a Trusted Web Activity with Bubblewrap from `android/twa-manifest.json` and pushes an *unsigned* `.aab` to the `android-build` branch. It's signed with the owner's upload key (kept off GitHub) using `jarsigner`. For an update: bump `appVersionCode` and `appVersionName` in `android/twa-manifest.json`. Package id `io.github.longzdalez.soletraderbuilders`.
+- **Android app (Google Play):** `.github/workflows/android.yml` builds a Trusted Web Activity with Bubblewrap from `android/twa-manifest.json` and pushes an *unsigned* `.aab` to the `android-build` branch. It's signed with the owner's upload key (kept off GitHub) using `jarsigner`. For an update: bump `appVersionCode` and `appVersionName` in `android/twa-manifest.json`. Package id `io.github.longzdalez.tradesolo` (TradeSolo, first Play upload Dec 2026).
 - **Privacy policy:** `public/privacy.html` (needed for the Play listing).
 
 ## Trades (3 Dec 2026)
