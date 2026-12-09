@@ -1,5 +1,23 @@
 [
   {
+    "id": "2026-12-09-02",
+    "title": "New: AI helpers ✦",
+    "items": [
+      {
+        "title": "Talk a quote",
+        "text": "On Price a job, describe the job in your own words (or with the microphone on your keyboard) and tap Work it out. AI suggests the materials, using your own prices where it can, and the days. Tick what you want and tap Add these."
+      },
+      {
+        "title": "Write it for me",
+        "text": "On any job, and on each To chase item, tap ✦ to have a message written for you: chasing a payment, following up a quote, running late, asking for a review and more. You check it before it's sent."
+      },
+      {
+        "title": "Good to know",
+        "text": "AI needs signal and a Cloud backup login (Settings). It can get things wrong, so always check before you send."
+      }
+    ]
+  },
+  {
     "id": "2026-12-09-01",
     "title": "Run it with a partner",
     "items": [
