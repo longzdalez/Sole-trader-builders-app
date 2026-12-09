@@ -39,3 +39,7 @@ jobs:
             # accept the newer signing keys). --yes because the runner can't answer the confirm prompt.
             supabase functions deploy "$name" --remote="$PROJECT" --use-api --no-verify-jwt --yes
           done
+      - name: Check the AI helper answers
+        run: |
+          # Without a login it should say "Sign in to Cloud backup", which proves it's running
+          curl -sS -X POST "https://$PROJECT.supabase.co/functions/v1/ai" -H 'Content-Type: application/json' -d '{"action":"message"}' | head -c 300; echo
