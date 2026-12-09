@@ -35,5 +35,7 @@ jobs:
           for f in supabase/functions/*/; do
             name=$(basename "$f")
             echo "Deploying $name"
-            supabase functions deploy "$name" --project-ref "$PROJECT" --use-api
+            # Each function checks the signed-in user itself, so the gateway check is off (it doesn't
+            # accept the newer signing keys). --yes because the runner can't answer the confirm prompt.
+            supabase functions deploy "$name" --remote="$PROJECT" --use-api --no-verify-jwt --yes
           done
