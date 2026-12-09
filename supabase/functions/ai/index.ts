@@ -19,15 +19,25 @@ const LIMIT = Number(Deno.env.get('AI_MONTHLY_LIMIT') || 200)
 const UNITS = ['each', 'm', 'm²', 'm³', 'tonne', 'bag', 'sheet', 'roll', 'tin', 'length', 'box', 'pack', 'pallet', 'tube']
 const cut = (s: unknown, n: number) => String(s ?? '').slice(0, n)
 
+// The key on its own, even if extra text was pasted around it (e.g. a whole example command)
+function apiKey() {
+  const raw = Deno.env.get('ANTHROPIC_API_KEY') || ''
+  const m = raw.match(/sk-ant-[A-Za-z0-9_\-]+/)
+  return m ? m[0] : raw.trim()
+}
 async function claude(system: string, user: string, maxTokens: number) {
-  const key = Deno.env.get('ANTHROPIC_API_KEY')
-  if (!key) throw Object.assign(new Error('AI is not switched on yet'), { code: 'not_set_up' })
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
-  })
-  if (!r.ok) throw Object.assign(new Error('The AI service had a problem: ' + r.status), { code: 'ai_error', detail: (await r.text()).slice(0, 300) })
+  const key = apiKey()
+  if (!key || /\s/.test(key)) throw Object.assign(new Error('AI is not switched on yet'), { code: 'not_set_up' })
+  let r: Response
+  // Never pass a network error's own message on: it can contain the request headers, including the key
+  try {
+    r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
+    })
+  } catch { throw Object.assign(new Error('The AI service could not be reached. Please try again in a minute.'), { code: 'ai_error' }) }
+  if (!r.ok) throw Object.assign(new Error(r.status === 401 ? 'AI is not switched on properly yet (the key was not accepted).' : 'The AI service had a problem: ' + r.status), { code: 'ai_error', detail: (await r.text()).slice(0, 300) })
   const d = await r.json()
   return (d.content || []).filter((c: { type: string }) => c.type === 'text').map((c: { text: string }) => c.text).join('')
 }
@@ -117,7 +127,9 @@ Deno.serve(async req => {
     return json({ ...result, used: used + 1, limit: LIMIT })
   } catch (e) {
     const err = e as { message?: string; code?: string; detail?: string }
-    console.error(err.message, err.detail || '')
-    return json({ error: err.message || 'Something went wrong', code: err.code || 'error' }, err.code === 'not_set_up' ? 503 : 500)
+    console.error((err.message || '').replace(/sk-ant-[A-Za-z0-9_\-]+/g, '[key]'), err.detail || '')
+    // Only messages written here go back to the app; anything unexpected becomes a plain message
+    const known = err.code === 'not_set_up' || err.code === 'ai_error'
+    return json({ error: known ? err.message : 'Something went wrong. Please try again.', code: err.code || 'error' }, err.code === 'not_set_up' ? 503 : 500)
   }
 })
