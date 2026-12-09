@@ -1,4 +1,6 @@
 import { TradeToolsCard } from './Tools'
+import { WriteMessageSheet, aiPossible } from '../WriteMessage'
+import { newEstimate } from './Tools'
 import { openFeedback } from '../feedback'
 import ChaseCard from '../Chase'
 import { useTrade } from '../useTrade'
@@ -276,6 +278,20 @@ function GettingStarted({ done, onDone }) {
   ))}</div>
 }
 
+// AI helpers, front and centre: Talk a quote (opens a new Price a job ready to talk) and Write a message
+function AiCard() {
+  const [write, setWrite] = useState(false)
+  if (!aiPossible()) return null
+  return <section className="card ai-home">
+    <div className="card-head"><h2><span className="ai-spark">✦</span> AI helper</h2></div>
+    <div className="two">
+      <button className="ai-home-btn" onClick={() => { const e = newEstimate(); nav(`/price/${e.id}?talk=1`) }}><span className="ai-spark">✦</span><b>Talk a quote</b><span>Describe the job, get the materials and days</span></button>
+      <button className="ai-home-btn" onClick={() => setWrite(true)}><span className="ai-spark">✦</span><b>Write a message</b><span>Chasers, updates, running late…</span></button>
+    </div>
+    {write && <WriteMessageSheet onClose={() => setWrite(false)} preset={{ purpose: 'custom' }} />}
+  </section>
+}
+
 export default function Home() {
   const jobs = useList('job', r => r.data.status !== 'finished', sortJobs)
   const allJobs = useList('job')
@@ -360,6 +376,7 @@ export default function Home() {
           <button onClick={() => setPage(1)}><span className="q-ic white"><Icon name="check" size={24} /></span>To-do</button>
           <button onClick={() => setJobList(true)} aria-label="Job list"><span className="q-ic green"><Icon name="folder" size={24} /></span>Jobs</button>
         </div>
+        <AiCard />
         <ChaseCard />
         <TradeToolsCard />
         <button className="card help-link acc-entry" onClick={() => nav('/accounts')}>

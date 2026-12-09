@@ -209,7 +209,7 @@ export function estimateTotals(d) {
   const sub = matSell + lab, vat = sub * num(d.vatRate) / 100
   return { mat, matSell, lab, sub, vat, total: sub + vat }
 }
-function newEstimate(extra = {}) {
+export function newEstimate(extra = {}) {
   const last = list('estimate').sort((a, b) => (b.data.created || '').localeCompare(a.data.created || ''))[0]
   return put('estimate', { title: '', client: '', lines: [], days: '', dayRate: last?.data.dayRate || '', markup: last?.data.markup ?? 15, vatRate: last?.data.vatRate || 0, ...extra })
 }
@@ -264,7 +264,7 @@ function TalkQuote({ d, onAdd }) {
   return <section className="card ai-card">
     <div className="card-head"><h2><span className="ai-spark">✦</span> Talk a quote</h2></div>
     <p className="small muted" style={{ marginTop: 0 }}>Describe the job like you'd tell a mate: sizes, what's involved, anything awkward. Tap the microphone on your keyboard to talk instead of typing.</p>
-    <textarea className="ai-text" rows={4} value={text} onChange={e => setText(e.target.value)} placeholder="e.g. Garden wall 8m long, 1.2m high, double skin facing brick, footings 600 wide, take out the old fence first" />
+    <textarea className="ai-text" rows={4} autoFocus={location.hash.includes('talk=1')} value={text} onChange={e => setText(e.target.value)} placeholder="e.g. Garden wall 8m long, 1.2m high, double skin facing brick, footings 600 wide, take out the old fence first" />
     <button className="btn orange wide" disabled={busy || text.trim().length < 10} onClick={go}>{busy ? 'Working it out…' : <><span className="ai-spark">✦</span> Work it out</>}</button>
     {err && <p className="error">{err}</p>}
     {res && <div className="ai-res">
@@ -274,7 +274,9 @@ function TalkQuote({ d, onAdd }) {
         <span className="ai-name"><b>{label(l)}</b><span>{amountText(l.qty, l.unit)} · {l.price ? `${money(l.price)} ${perUnit(l.unit)}` : 'no price'}{l.guess ? ' · AI\'s guess, check it' : ' · your price'}</span></span>
         <b>{money(l.qty * l.price)}</b>
       </label>)}</div>
-      {res.days > 0 && <p className="small"><b>Labour:</b> about {res.days} day{res.days === 1 ? '' : 's'}{num(d.dayRate) ? ` at your ${money(num(d.dayRate))} day rate` : ''}</p>}
+      {res.labourTotal > 0 ? <p className="small"><b>Labour:</b> {money(res.labourTotal)}{res.days ? ` (about ${res.days} day${res.days === 1 ? '' : 's'})` : ''}</p>
+        : res.days > 0 && <p className="small"><b>Labour:</b> about {res.days} day{res.days === 1 ? '' : 's'}{num(d.dayRate) ? ` at your ${money(num(d.dayRate))} day rate` : ''}</p>}
+      {res.client && <p className="small"><b>Customer:</b> {res.client}</p>}
       {res.notes?.length > 0 && <ul className="ai-notes">{res.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
       <p className="small muted">AI can get things wrong. Check the amounts and prices before you send a quote.</p>
       <div className="two"><button className="btn primary" onClick={add}><Icon name="plus" size={18} /> Add these</button><button className="btn ghost" onClick={() => setRes(null)}>Start again</button></div>
@@ -314,13 +316,15 @@ export function Estimate({ eid }) {
       <section className="card">
         <div className="two">
           <label className="field"><span>Job</span><input key={'t' + d.title} defaultValue={d.title} placeholder="e.g. Kitchen rewire" onBlur={e => set({ title: e.target.value })} /></label>
-          <label className="field"><span>Client</span><input defaultValue={d.client} placeholder="Optional" onBlur={e => set({ client: e.target.value })} /></label>
+          <label className="field"><span>Client</span><input key={'c' + d.client} defaultValue={d.client} placeholder="Optional" onBlur={e => set({ client: e.target.value })} /></label>
         </div>
       </section>
 
       <TalkQuote d={d} onAdd={(lines, r) => {
         const cur = list('estimate').find(x => x.id === eid)?.data || d
-        set({ lines: [...(cur.lines || []), ...lines.map(l => ({ id: uid(), name: l.name, size: l.size, unit: l.unit, qty: l.qty, price: l.price }))], ...(r.days && !num(cur.days) ? { days: r.days } : {}), ...(r.title && !cur.title ? { title: r.title } : {}) })
+        // A labour price they said out loud wins: it's spread over the days (or 1 day) so days × day rate = that price
+        const labour = r.labourTotal > 0 ? { days: r.days || 1, dayRate: Math.round(r.labourTotal / (r.days || 1) * 100) / 100 } : (r.days && !num(cur.days) ? { days: r.days } : {})
+        set({ lines: [...(cur.lines || []), ...lines.map(l => ({ id: uid(), name: l.name, size: l.size, unit: l.unit, qty: l.qty, price: l.price }))], ...labour, ...(r.title && !cur.title ? { title: r.title } : {}), ...(r.client && !cur.client ? { client: r.client } : {}) })
       }} />
 
       <section className="card">
@@ -347,7 +351,7 @@ export function Estimate({ eid }) {
         <div className="card-head"><h2>Labour</h2><span className="pill">{money(t.lab)}</span></div>
         <div className="two">
           <label className="field"><span>Days</span><input key={'d' + d.days} inputMode="decimal" defaultValue={d.days} placeholder="e.g. 3" onBlur={e => set({ days: e.target.value })} /></label>
-          <label className="field"><span>Day rate (£)</span><input inputMode="decimal" defaultValue={d.dayRate} placeholder="e.g. 220" onBlur={e => set({ dayRate: e.target.value })} /></label>
+          <label className="field"><span>Day rate (£)</span><input key={'r' + d.dayRate} inputMode="decimal" defaultValue={d.dayRate} placeholder="e.g. 220" onBlur={e => set({ dayRate: e.target.value })} /></label>
         </div>
         <div className="pk-presets">{[0.5, 1, 2, 3, 5].map(n => <button key={n} className={'chip' + (num(d.days) === n ? ' on' : '')} onClick={() => set({ days: n })}>{n === 0.5 ? 'Half day' : `${n} day${n === 1 ? '' : 's'}`}</button>)}</div>
       </section>

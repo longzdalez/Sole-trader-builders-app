@@ -54,10 +54,12 @@ Rules:
 - Use the person's own price list when an item matches (copy its name, size, unit and price exactly). Otherwise give a sensible current UK trade price per unit, excluding VAT, and set "guess": true.
 - unit must be one of: ${UNITS.join(', ')}. qty is in that unit. Round quantities up sensibly and include normal waste.
 - Labour: days for one person unless they say otherwise. Be realistic, not optimistic.
+- If the person gives their own prices (e.g. "£2,000 labour", "£100 materials"), use exactly those: put a stated labour price in "labourTotal", and a stated lump sum for materials as one line (name "Materials", unit "each", qty 1, price = the sum, guess false). Don't add extra materials on top of a lump sum unless they ask.
+- If they name the customer, put the name in "client".
 - Do not include labour as a material line. Do not include VAT.
 - notes: short plain-English assumptions or things to check on site (max 5). Never give legal, structural or building-regulations sign-off; say "check with" the right person instead.
 Reply with JSON only, no other text:
-{"title": "short job name", "lines": [{"name": "", "size": "", "unit": "", "qty": 0, "price": 0, "guess": true}], "days": 0, "notes": [""]}`
+{"title": "short job name", "client": "", "labourTotal": 0, "lines": [{"name": "", "size": "", "unit": "", "qty": 0, "price": 0, "guess": true}], "days": 0, "notes": [""]}`
 
 const MSG_SYSTEM = `You write short messages that a UK sole tradesperson sends to their customers by WhatsApp, text or email.
 Write as the tradesperson, first person, friendly and professional, plain British English, no jargon, no emojis unless asked.
@@ -106,6 +108,8 @@ Deno.serve(async req => {
       result = {
         title: cut(out.title, 80),
         days: Math.max(0, Math.round((Number(out.days) || 0) * 2) / 2),
+        client: cut(out.client, 80),
+        labourTotal: Math.max(0, Math.round((Number(out.labourTotal) || 0) * 100) / 100),
         notes: (Array.isArray(out.notes) ? out.notes : []).slice(0, 5).map((n: unknown) => cut(n, 200)),
         lines: (Array.isArray(out.lines) ? out.lines : []).slice(0, 40).map((l: Record<string, unknown>) => ({
           name: cut(l.name, 80), size: cut(l.size, 60), unit: UNITS.includes(String(l.unit)) ? String(l.unit) : 'each',

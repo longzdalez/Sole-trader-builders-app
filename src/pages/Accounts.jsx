@@ -1,6 +1,7 @@
 // Tax & accounts: one place for HMRC, Making Tax Digital, Xero and QuickBooks.
 // - The figures HMRC asks for in each Making Tax Digital quarterly update, worked out from the app's payments
 // - Files to import into Xero or QuickBooks (both HMRC-recognised, so they can send the updates to HMRC)
+import { P } from '../trades'
 // - Straight links to HMRC, Xero and QuickBooks
 import { useState } from 'react'
 import { TopBar, Icon } from '../ui'
@@ -96,6 +97,12 @@ export default function Accounts() {
           <b>Tax year {yr.label}</b>
           <button className="icon-btn" aria-label="Next tax year" onClick={next}><Icon name="right" size={20} /></button>
         </div>
+
+        {(() => { try { return localStorage.getItem(P + 'hmrc_seen') === '1' } catch { return false } })() && <button className="card bk-entry" onClick={() => nav('/hmrc')}>
+          <span className="q-ic green"><Icon name="money" size={24} /></span>
+          <span><b>Send to HMRC</b><br /><span className="small muted">Connect to HMRC, send quarterly updates and your tax return</span></span>
+          <Icon name="right" size={20} />
+        </button>}
 
         <button className="card bk-entry" onClick={() => nav('/bank')}>
           <span className="q-ic orange"><Icon name="upload" size={24} /></span>

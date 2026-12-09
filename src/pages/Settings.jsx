@@ -312,29 +312,11 @@ export default function Settings() {
     <div className="page">
       <TopBar title="Settings" onBack={() => back('/')} />
       <main className="content">
-        <button className="card bk-entry fb-entry" onClick={openFeedback}><span className="q-ic orange"><Icon name="chat" size={24} /></span><span><b>Send feedback</b><br /><span className="small muted">Found a problem or have an idea? Tell us.</span></span><Icon name="right" size={20} /></button>
-        <button className="card help-link" onClick={() => nav('/help')}>
-          <span className="q-ic green"><Icon name="docs" size={24} /></span>
-          <span><b>How to use the app</b><br /><span className="small muted">Simple steps for everything</span></span>
-          <Icon name="right" size={20} />
-        </button>
-        <TradesCard />
+        {/* Most important first: the business, then your data, then how it looks, then help */}
+        <h2 className="set-h">Your business</h2>
         <YourBusinessCard />
-        <PartnershipCard />
-        <ThemeCard />
-        <CloudCard />
-        <BackupCard />
-        <RemindersCard />
-        <AccountantCard />
-
         <section className="card">
-          <div className="card-head"><h2>Easier to read</h2></div>
-          <Toggle k={P + 'big'} label="Bigger text" sub="Makes everything a bit larger" />
-          <Toggle k={P + 'contrast'} label="Stronger contrast" sub="Darker text and outlines, easier in sunlight" />
-        </section>
-
-        <section className="card">
-          <div className="card-head"><h2>Business details for invoices</h2></div>
+          <div className="card-head"><h2>Invoices, payments and enquiries</h2></div>
           <div className="logo-pick" onClick={() => logo.current.click()}>
             {b.logo ? <img src={b.logo} alt="Logo" /> : <span><Icon name="upload" /> Add your logo</span>}
           </div>
@@ -372,6 +354,30 @@ export default function Settings() {
           <Field label="Payment terms / notes on every invoice" value={b.terms} onChange={v => setB({ terms: v })} multiline placeholder="e.g. Payment due within 14 days. Thank you for your business." />
         </section>
 
+        <TradesCard />
+        <PartnershipCard />
+
+        <h2 className="set-h">Your data</h2>
+        <CloudCard />
+        <BackupCard />
+        <AccountantCard />
+        <RemindersCard />
+
+        <h2 className="set-h">How it looks</h2>
+        <section className="card">
+          <div className="card-head"><h2>Easier to read</h2></div>
+          <Toggle k={P + 'big'} label="Bigger text" sub="Makes everything a bit larger" />
+          <Toggle k={P + 'contrast'} label="Stronger contrast" sub="Darker text and outlines, easier in sunlight" />
+        </section>
+        <ThemeCard />
+
+        <h2 className="set-h">Help</h2>
+        <button className="card help-link" onClick={() => nav('/help')}>
+          <span className="q-ic green"><Icon name="docs" size={24} /></span>
+          <span><b>How to use the app</b><br /><span className="small muted">Simple steps for everything</span></span>
+          <Icon name="right" size={20} />
+        </button>
+        <button className="card bk-entry fb-entry" onClick={openFeedback}><span className="q-ic orange"><Icon name="chat" size={24} /></span><span><b>Send feedback</b><br /><span className="small muted">Found a problem or have an idea? Tell us.</span></span><Icon name="right" size={20} /></button>
         <section className="card">
           <div className="card-head"><h2>Put the app on your home screen</h2></div>
           <ol className="small steps">

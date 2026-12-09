@@ -1,5 +1,23 @@
 [
   {
+    "id": "2026-12-09-03",
+    "title": "AI on the home page, tidier Settings",
+    "items": [
+      {
+        "title": "AI helper on the home page",
+        "text": "Talk a quote and Write a message are now right on the home page, under the quick buttons."
+      },
+      {
+        "title": "Talk a quote uses your prices",
+        "text": "Say your own prices, like £2,000 labour and £100 materials, and it uses exactly those. Name the customer and it fills them in too."
+      },
+      {
+        "title": "Settings in a better order",
+        "text": "Your business first, then your data and backups, then how the app looks. Help and feedback are at the bottom."
+      }
+    ]
+  },
+  {
     "id": "2026-12-09-02",
     "title": "New: AI helpers ✦",
     "items": [
