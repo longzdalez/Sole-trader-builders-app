@@ -15,9 +15,11 @@ import { occurrences } from './CashFlow'
 import { isOverdue } from './Invoices'
 import { accountantCsv } from './Money'
 import { whatsApp, shareText, shareOrDownload } from '../files'
-import { allItems, tally, lockedUntil, isLocked, lockMsg, taxYear } from '../ledger'
+import { allItems, tally, settle, lockedUntil, isLocked, lockMsg, taxYear } from '../ledger'
 import { moveOpeningToPayments } from '../catchup'
 import { jobStatus } from '../jobs'
+import { PartnerHero, OwedBetween } from '../PartnerMoney'
+
 import QuickMoney, { SavedToast } from '../QuickMoney'
 import { MoneyPlanCard } from '../MoneyPlan'
 
@@ -37,12 +39,14 @@ function useCentre() {
   const owners = settings.owners
   useEffect(() => { moveOpeningToPayments(owners) }, [owners.join()])
   const items = allItems(owners)
-  return { settings, owners, items, t: tally(items) }
+  const split = settings.partnership?.on ? settings.partnership.split : null
+  return { settings, owners, items, t: tally(items, owners, split) }
 }
 
 // The box on the home page: the headline figures, tap to open the full money centre
 export function MoneyCentreCard() {
-  const { items, t } = useCentre()
+  const { items, t, settings } = useCentre()
+  const two = settings.partnership?.on
   const late = list('invoice', r => isOverdue(r.data)).length
   const noRec = items.filter(needsReceipt).length
   return (
@@ -53,8 +57,8 @@ export function MoneyCentreCard() {
         <div><span>Out</span><b className="neg">{money(t.moneyOut)}</b></div>
         <div><span>Profit</span><b>{sm(t.profit)}</b></div>
       </div>
-      <p className="mc-line">{t.moneyIn || t.moneyOut ? `You've paid yourself ${money(t.drew)} so far.` : 'Add some payments and your totals show here.'}</p>
-      {[late && `${late} invoice${late > 1 ? 's' : ''} overdue`, noRec && `${noRec} missing a receipt`].filter(Boolean).map(x => <span key={x} className="pill orange mc-flag">{x}</span>)}
+      <p className="mc-line">{two ? (settle(t.people, money).lines[0] || 'Add some payments and who owes who shows here.') : t.moneyIn || t.moneyOut ? `You've paid yourself ${money(t.drew)} so far.` : 'Add some payments and your totals show here.'}</p>
+      {[two && t.unmarked && `${t.unmarked} not marked who paid`, late && `${late} invoice${late > 1 ? 's' : ''} overdue`, noRec && `${noRec} missing a receipt`].filter(Boolean).map(x => <span key={x} className="pill orange mc-flag">{x}</span>)}
     </button>
   )
 }
@@ -175,11 +179,17 @@ const OWED_KINDS = {
   coming: { title: 'Coming up', statuses: ['booked'], cls: ' coming', empty: 'Jobs booked in but not on site yet show here', note: 'Jobs booked in but not on site yet: each job\'s worth, less any invoices already ticked as paid.', none: 'No booked jobs waiting to start.' },
 }
 
-function JobsOwedCard({ kind }) {
+function JobsOwedCard({ kind, owners = [] }) {
   const k = OWED_KINDS[kind]
   const [open, setOpen] = useState(false)
   const { rows, total } = jobsOwed(k.statuses)
-  const Split = () => <div className="owed-split"><div><span>{kind === 'owed' ? 'Still to be paid' : 'Booked in'}</span><b>{money(total)}</b></div></div>
+  // Partnership: split by whose job it is (set on each job); jobs with nobody picked show separately
+  const two = owners.length > 1
+  const whose = j => owners.includes(j.data.owner) ? j.data.owner : ''
+  const split = two ? [...owners, ''].map(n => ({ n, total: rows.filter(x => whose(x.j) === n).reduce((s, x) => s + x.owed, 0), count: rows.filter(x => whose(x.j) === n).length })).filter(x => x.n || x.count) : []
+  const Split = () => two
+    ? <div className="owed-split">{split.map(x => <div key={x.n || 'none'} className={x.n ? '' : 'none'}><span>{x.n ? `Owed to ${x.n}` : 'Not set'}</span><b>{money(x.total)}</b></div>)}</div>
+    : <div className="owed-split"><div><span>{kind === 'owed' ? 'Still to be paid' : 'Booked in'}</span><b>{money(total)}</b></div></div>
   return <>
     <button className={'card owed-jobs' + k.cls} onClick={() => setOpen(true)}>
       <div className="card-head"><h2>{k.title}</h2><Icon name="right" size={20} /></div>
@@ -192,7 +202,7 @@ function JobsOwedCard({ kind }) {
       {rows.length === 0 && <p className="muted small">{k.none}</p>}
       <div className="ml-list">{rows.map(({ j, worth, noValue, inv, owed }) => (
         <button key={j.id} className="ml-row" onClick={() => { setOpen(false); nav(`/job/${j.id}/invoices`) }}>
-          <span className="ml-text"><b>{j.data.name || 'Job'}</b><span>{[j.data.client, kind === 'coming' && j.data.start ? `Starts ${shortDate(j.data.start)}` : '', noValue ? `No job value set, invoiced ${money(worth)}` : `Worth ${money(worth)}`, inv ? `${money(inv)} paid` : 'Nothing paid yet'].filter(Boolean).join(' · ')}</span></span>
+          <span className="ml-text"><b>{j.data.name || 'Job'}</b><span>{[two ? (whose(j) ? `${whose(j)}'s job` : 'Whose job? Not set') : '', j.data.client, kind === 'coming' && j.data.start ? `Starts ${shortDate(j.data.start)}` : '', noValue ? `No job value set, invoiced ${money(worth)}` : `Worth ${money(worth)}`, inv ? `${money(inv)} paid` : 'Nothing paid yet'].filter(Boolean).join(' · ')}</span></span>
           <span className={'ml-amt' + (kind === 'owed' ? ' pos' : '')}>{money(owed)}</span>
         </button>
       ))}</div>
@@ -262,8 +272,10 @@ function PaymentsCard({ items, setQm, onOpen }) {
 
 function Overview({ items, t, owners, settings, setQm, onOpen }) {
   const f = forecast(items)
+  const pship = settings.partnership?.on ? settings.partnership : null
   return <>
-    <section className="card mc-owed mc-hero">
+    {pship && <OwedBetween owners={owners} />}
+    {pship ? <PartnerHero t={t} partnership={pship} setQm={setQm} /> : <section className="card mc-owed mc-hero">
       <p className="mc-big">{t.moneyIn || t.moneyOut ? `Profit so far: ${sm(t.profit)}` : 'Add some payments and your totals show here.'}</p>
       <div className="mc-mini">
         <div><span>In</span><b className="pos">{money(t.moneyIn)}</b></div>
@@ -278,10 +290,10 @@ function Overview({ items, t, owners, settings, setQm, onOpen }) {
         <summary>How it's worked out</summary>
         <p className="small muted" style={{ margin: 0 }}>Profit is all the money in, minus all the money out (materials, subcontractors, vehicle, repeat payments and anything else). Money you pay yourself isn't a cost, so it's shown on its own.</p>
       </details>
-    </section>
+    </section>}
 
-    <JobsOwedCard kind="owed" />
-    <JobsOwedCard kind="coming" />
+    <JobsOwedCard kind="owed" owners={owners} />
+    <JobsOwedCard kind="coming" owners={owners} />
     <MoneyPlanCard />
 
     <PaymentsCard items={items} setQm={setQm} onOpen={onOpen} />
@@ -339,7 +351,8 @@ function TaxTab({ items, owners, settings }) {
   const [yr, setYr] = useState(taxYear())
   const pct = settings.taxPct ?? 25
   const its = items.filter(it => it.date >= yr.from && it.date <= yr.to)
-  const t = tally(its)
+  const pship = settings.partnership?.on ? settings.partnership : null
+  const t = tally(its, owners, pship ? pship.split : null)
   const vatPaid = its.filter(it => it.kind === 'expense').reduce((s, it) => s + (it.vat || 0), 0)
   const vatCharged = list('invoice', r => r.data.type === 'invoice' && r.data.status === 'paid' && (r.data.date || '') >= yr.from && (r.data.date || '') <= yr.to).reduce((s, r) => s + invoiceTotals(r.data).vat, 0)
   const cis = its.reduce((s, it) => s + (it.cis || 0), 0)
@@ -359,6 +372,11 @@ function TaxTab({ items, owners, settings }) {
       <button className="btn ghost wide" style={{ margin: '0 0 10px' }} onClick={() => nav('/accounts')}>Making Tax Digital, Xero and QuickBooks <Icon name="right" size={16} /></button>
       <div className="chips" style={{ marginBottom: 10 }}>{[20, 25, 30, 35].map(p => <button key={p} className={'chip' + (pct === p ? ' on' : '')} onClick={() => setS({ taxPct: p })}>{p}%</button>)}</div>
       <div className="kv"><span>This year's profit<br /><span className="small muted">so far</span></span><b className="orange-ink">Keep back {money(Math.max(0, t.profit) * pct / 100)}</b></div>
+      {pship && <>
+        <p className="small" style={{ margin: '10px 0 4px' }}><b>Each partner's share of the profit</b> (goes on their own tax return):</p>
+        {t.people.map(p => <div key={p.name} className="kv"><span>{p.name}</span><b>{sm(p.share)} · keep back {money(Math.max(0, p.share) * pct / 100)}</b></div>)}
+        <p className="small muted">Partnerships aren't in Making Tax Digital yet. Each of you puts your share on your own Self Assessment, and the partnership sends its own return. Your accountant can do this from the spreadsheet below.</p>
+      </>}
       <p className="small muted" style={{ marginBottom: 0 }}>This is only a rough guide. Your accountant will work out the real figure.</p>
     </section>
 

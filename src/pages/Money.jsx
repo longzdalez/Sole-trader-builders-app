@@ -12,6 +12,7 @@ import { readReceipt } from '../receipt'
 import { nav } from '../router'
 import { brandName } from '../brand'
 import { isLocked, lockMsg, findDuplicate, allItems, tally } from '../ledger'
+import { PayerToggle } from '../Vehicle'
 
 export const cisDeduction = d => d.cat === 'contractor' && num(d.cisRate) ? Math.round(num(d.cisLabour || d.amount) * num(d.cisRate)) / 100 : 0
 
@@ -38,9 +39,11 @@ const catLabel = (dir, k) => k === 'vehicle' ? 'Car' : (dir === 'in' ? CATS_IN :
 const byDate = (a, b) => (a.data.date || '').localeCompare(b.data.date || '') || a.data.created.localeCompare(b.data.created)
 
 function EntrySheet({ entry, jobId, onClose, me }) {
+  const { partnership, owners } = useSettings()
+  const two = !!partnership?.on
   const isNew = !entry.id
   const job = useRecord(jobId)
-  const [d, setD] = useState({ dir: 'in', cat: 'client', date: today(), status: 'paid', amount: '', desc: '', person: '', ...entry.data })
+  const [d, setD] = useState(() => { const x = { dir: 'in', cat: 'client', date: today(), status: 'paid', amount: '', desc: '', person: '', ...entry.data }; if (two && !owners.includes(x.payer)) x.payer = isNew ? (x.dir === 'in' ? partnership.bankOwner : me) : ''; return x })
   const set = p => setD(x => ({ ...x, ...p }))
   const [busy, setBusy] = useState(false)
   const [read, setRead] = useState(entry.read || '')
@@ -49,9 +52,10 @@ function EntrySheet({ entry, jobId, onClose, me }) {
     if (!num(d.amount)) return alert('Please put in an amount')
     if (isLocked(d.date) || (!isNew && isLocked(entry.data.date))) return alert(lockMsg(d.date))
     if (isNew) { const dup = findDuplicate({ amount: d.amount, desc: d.desc, date: d.date }); if (dup && !confirm(`This looks like a payment already saved: ${dup.data.desc || 'no description'}, ${money(dup.data.amount)} on ${shortDate(dup.data.date)}. Save it anyway?`)) return }
-    const data = { ...d, amount: num(d.amount), payer: me }
+    if (two && !owners.includes(d.payer)) return alert(d.dir === 'in' ? 'Tap whose account it went into' : 'Tap who paid')
+    const data = { ...d, amount: num(d.amount), payer: two ? d.payer : me, ...(two && d.dir === 'in' ? { against: d.payer } : {}) }
     // Money paid to yourself isn't a business cost: it's flagged so it still counts right if your name changes
-    if (d.dir === 'out' && d.cat === 'wages') { data.person = me; data.drawing = true }
+    if (d.dir === 'out' && d.cat === 'wages') { data.person = two ? d.payer : me; data.drawing = true }
     else if (data.drawing) data.drawing = false
     if (isNew) put('money', data, { job_id: jobId }); else update(entry.id, data)
     onClose()
@@ -73,6 +77,7 @@ function EntrySheet({ entry, jobId, onClose, me }) {
       <label className="field"><span>Type</span>
         <div className="chips">{cats.map(c => <button key={c.k} className={'chip' + (d.cat === c.k ? ' on' : '')} onClick={() => set({ cat: c.k })}>{c.l}</button>)}</div>
       </label>
+      {two && <div className="qm-who-row"><span>{d.dir === 'in' ? 'Went into whose account?' : d.cat === 'wages' ? 'Who took it?' : 'Who paid?'}</span><PayerToggle big value={d.payer} onChange={p => set({ payer: p })} /></div>}
       {d.cat === 'wages' && <p className="small muted" style={{ marginTop: -6 }}>Money you take for yourself. It isn't counted as a business cost.</p>}
       {d.cat === 'contractor' && <label className="field"><span>Subcontractor</span>
         {entry.trades?.length > 0 && <div className="chips" style={{ marginBottom: 8 }}>{entry.trades.map(t => <button key={t} className={'chip' + (d.person === t ? ' on' : '')} onClick={() => set({ person: t })}>{t}</button>)}</div>}

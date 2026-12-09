@@ -1,7 +1,7 @@
 import { P } from '../trades'
 import { openFeedback } from '../feedback'
 import { useRef, useState, useEffect } from 'react'
-import { put, useRecord, signIn, signUp, signOut, cloudEnabled, useStatus, supabase } from '../store'
+import { put, list, useRecord, signIn, signUp, signOut, cloudEnabled, useStatus, supabase, team, createInvite, joinTeam, leaveTeam } from '../store'
 import { Icon, TopBar, Field } from '../ui'
 import { nav, back } from '../router'
 import { BackupCard } from '../Backup'
@@ -145,14 +145,69 @@ export function YourBusinessCard({ intro }) {
   )
 }
 
+// Partnership mode (Settings → Business set-up): two partners, a profit split, and whose account customer money goes into.
+// partnerInfo works on the raw settings data so code outside React can use it too.
+export function partnerInfo(d = list('settings')[0]?.data || {}) {
+  const p = d.partnership || {}
+  const a = (p.a || '').trim(), b = (p.b || '').trim()
+  const on = d.mode === 'partnership' && !!a && !!b && a.toLowerCase() !== b.toLowerCase()
+  if (!on) return { on: false }
+  const sa = Math.min(100, Math.max(0, Number(p.split) >= 0 && p.split !== '' && p.split != null ? Number(p.split) : 50))
+  let phone = ''
+  try { phone = localStorage.getItem(P + 'me') || '' } catch { }
+  return { on, partners: [a, b], split: { [a]: sa, [b]: 100 - sa }, bankOwner: [a, b].includes(p.bank) ? p.bank : a, phone: [a, b].includes(phone) ? phone : '' }
+}
+
 export function useSettings() {
   const r = useRecord('settings')
   const d = r?.data || {}
-  // One owner only: the person running the business. owners stays a list so the money maths can use it.
-  const me = (d.myName || '').trim() || 'Me'
-  return { ...d, me, owners: [me], business: d.business || {} }
+  const solo = (d.myName || '').trim() || 'Me'
+  const pi = partnerInfo(d)
+  // Sole trader: one owner. Partnership: both partners, and "me" is whoever this phone belongs to.
+  if (pi.on) return { ...d, me: pi.phone || pi.partners[0], owners: pi.partners, partnership: pi, business: d.business || {} }
+  return { ...d, me: solo, owners: [solo], partnership: { on: false }, business: d.business || {} }
 }
 const setS = patch => put('settings', patch, { id: 'settings' })
+
+// Just me, or a partnership of two. Partnership switches on "who paid" on payments, whose job, who owes who
+// in the Money centre, Owed between you notes and the profit split. Nothing already entered changes.
+function PartnershipCard() {
+  const s = useSettings()
+  const p = s.partnership_raw || list('settings')[0]?.data?.partnership || {}
+  const raw = list('settings')[0]?.data || {}
+  const isP = raw.mode === 'partnership'
+  const setP = patch => setS({ partnership: { ...p, ...patch } })
+  const pi = s.partnership
+  const [phone, setPhone] = useState(() => { try { return localStorage.getItem(P + 'me') || '' } catch { return '' } })
+  const pickPhone = n => { try { localStorage.setItem(P + 'me', n) } catch { } setPhone(n); setS({}) }
+  const a = (p.a || '').trim() || 'Partner 1', b = (p.b || '').trim() || 'Partner 2'
+  const split = p.split === '' || p.split == null ? 50 : Number(p.split)
+  return (
+    <section className="card">
+      <div className="card-head"><h2>Just me, or a partnership?</h2></div>
+      <div className="seg" style={{ marginBottom: 10 }}>
+        <button className={!isP ? 'on' : ''} onClick={() => setS({ mode: 'solo' })}>Just me</button>
+        <button className={isP ? 'on' : ''} onClick={() => setS({ mode: 'partnership', partnership: { a: p.a || s.myName || '', b: p.b || '', split: p.split ?? 50, bank: p.bank || '' } })}>Partnership</button>
+      </div>
+      {!isP ? <p className="small muted" style={{ margin: 0 }}>Running it with someone else? Choose Partnership and the app keeps track of who paid what, whose job is whose, and who owes who.</p> : <>
+        <div className="two">
+          <Field label="Partner 1" value={p.a} placeholder="e.g. Pete" onChange={v => setP({ a: v })} />
+          <Field label="Partner 2" value={p.b} placeholder="e.g. Brian" onChange={v => setP({ b: v })} />
+        </div>
+        <label className="field"><span>How you split the profit: {a} {split}% · {b} {100 - split}%</span>
+          <input type="range" min="0" max="100" step="5" value={split} onChange={e => setP({ split: +e.target.value })} />
+        </label>
+        <div className="chips" style={{ margin: '-4px 0 12px' }}>{[50, 60, 70].map(v => <button key={v} className={'chip' + (split === v ? ' on' : '')} onClick={() => setP({ split: v })}>{v}/{100 - v}</button>)}</div>
+        <label className="field"><span>Customer money usually goes into</span>
+          <select value={p.bank || ''} onChange={e => setP({ bank: e.target.value })}><option value="">{a}'s account</option><option value={p.b || ''}>{b}'s account</option></select>
+        </label>
+        <p className="small" style={{ margin: '4px 0 6px' }}><b>Whose phone is this?</b></p>
+        <div className="chips">{[p.a, p.b].filter(Boolean).map(n => <button key={n} className={'chip' + (phone === n ? ' on' : '')} onClick={() => pickPhone(n)}>{n}</button>)}</div>
+        <p className="small muted" style={{ marginBottom: 0 }}>{pi.on ? `Payments you add on this phone are marked as paid by ${pi.phone || a} unless you change them. ` : 'Put in both names to switch it on. '}To share jobs and money between your two phones, both sign in under Cloud backup below, then tap Invite.</p>
+      </>}
+    </section>
+  )
+}
 
 export function SignIn() {
   const [email, setEmail] = useState('')
@@ -180,6 +235,7 @@ export function SignIn() {
 
 // Cloud backup: optional. The app works fully without it; signing in copies everything on this phone up to your own private space.
 function CloudCard() {
+  const pOn = !!useSettings().partnership?.on
   const st = useStatus()
   const [email, setEmail] = useState('')
   useEffect(() => { if (st.signedIn) supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email || '')) }, [st.signedIn])
@@ -191,9 +247,48 @@ function CloudCard() {
         <p className="small" style={{ marginTop: 0 }}><b>{st.error ? 'Not backed up right now' : st.syncing ? 'Backing up…' : 'Everything is backed up'}</b>{email ? ` · ${email}` : ''}</p>
         {st.error && <p className="error">{st.error}</p>}
         <p className="small muted">Your jobs, money, quotes and photos are copied to your own private space online. Sign in with the same email on a new phone and it all comes back. Only you can see it.</p>
+        {pOn && <PartnerSharing />}
         <button className="btn ghost wide" onClick={() => { if (confirm('Sign out of cloud backup? Everything stays on this phone.')) signOut() }}>Sign out</button>
       </> : <SignIn />}
     </section>
+  )
+}
+
+// Partnership: both partners sign in with their own email, then one invites the other with a code.
+// After that both phones share the same jobs, money and photos.
+function PartnerSharing() {
+  useStatus()
+  const [code, setCode] = useState('')
+  const [enter, setEnter] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const s = useSettings()
+  const other = s.partnership.partners.find(n => n !== s.me) || 'your partner'
+  const run = async f => { setBusy(true); setErr(''); try { await f() } catch (e) { setErr(e.message) } setBusy(false) }
+  const both = team.members.length >= 2
+  const share = c => shareText(`Join our business on TradeSolo. Open the app (https://longzdalez.github.io/Sole-trader-builders-app/), go to Settings, create your Cloud backup login, then under "Share with your partner" tap "I've got a code" and type ${c}. The code works for 7 days.`, 'TradeSolo invite')
+  return (
+    <div className="partner-share">
+      <p className="small" style={{ margin: '12px 0 6px' }}><b>Share with your partner</b></p>
+      {both ? <>
+        <p className="small" style={{ marginTop: 0 }}>You're sharing everything with your partner:</p>
+        <ul className="small" style={{ marginTop: 0 }}>{team.members.map(m => <li key={m.id}>{m.email}{m.me ? ' (you)' : ''}</li>)}</ul>
+        <button className="btn ghost small" onClick={() => { if (confirm('Leave the partnership? The shared jobs and money stay with your partner. This phone keeps its own copy.')) run(leaveTeam) }}>Leave the partnership</button>
+      </> : <>
+        <p className="small muted" style={{ marginTop: 0 }}>{team.id ? `Waiting for ${other} to join with your code.` : `Ask ${other} to install TradeSolo and make their own Cloud backup login. Then one of you invites the other.`}</p>
+        {code ? <div className="invite-code"><span>Your code for {other}</span><b>{code}</b><button className="btn primary small" onClick={() => share(code)}><Icon name="chat" size={16} /> Send it</button></div>
+          : <div className="two">
+            <button className="btn primary" disabled={busy} onClick={() => run(async () => setCode(await createInvite()))}>Invite {other}</button>
+            <button className="btn ghost" disabled={busy} onClick={() => setEnter(enter ? '' : ' ')}>I've got a code</button>
+          </div>}
+        {enter && !code && <div className="add-row" style={{ marginTop: 10 }}>
+          <input value={enter.trim()} onChange={e => setEnter(e.target.value.toUpperCase() || ' ')} placeholder="6-letter code" maxLength={8} />
+          <button className="btn primary" disabled={busy || enter.trim().length < 6} onClick={() => run(() => joinTeam(enter.trim()))}>Join</button>
+        </div>}
+        {enter && !code && <p className="small muted">Joining copies the jobs and money on this phone into the shared business.</p>}
+      </>}
+      {err && <p className="error">{err.includes('function') ? 'Partner sharing isn\'t switched on yet. It\'s coming very soon.' : err}</p>}
+    </div>
   )
 }
 
@@ -225,6 +320,7 @@ export default function Settings() {
         </button>
         <TradesCard />
         <YourBusinessCard />
+        <PartnershipCard />
         <ThemeCard />
         <CloudCard />
         <BackupCard />

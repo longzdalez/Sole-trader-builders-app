@@ -324,6 +324,31 @@ function WeekOnSite({ id }) {
   )
 }
 
+// Partnership only: whose job it is (what's still owed on it counts as owed to them) and, if it's different
+// from the business split, how this job's profit is split.
+function WhoseJob({ job }) {
+  const { owners, partnership } = useSettings()
+  const [open, setOpen] = useState(false)
+  if (!partnership?.on) return null
+  const who = owners.includes(job.data.owner) ? job.data.owner : ''
+  const [a, b] = owners
+  const own = job.data.split != null && job.data.split !== ''
+  const v = own ? Number(job.data.split) : partnership.split[a]
+  return <>
+    <div className="small muted status-q">Whose job is it?</div>
+    <div className="seg whose-seg">
+      {owners.map(n => <button key={n} className={who === n ? 'on' : ''} onClick={() => update(job.id, { owner: who === n ? '' : n })}>{n}'s job</button>)}
+    </div>
+    <div className="small muted status-help">{who ? `What's still owed on this job counts as owed to ${who}.` : 'Pick one so the Money centre knows who this money is owed to.'}
+      {' '}Profit split on this job: <b>{a} {v}% · {b} {100 - v}%</b>{own ? '' : ' (your usual split)'}. <button className="link-btn" onClick={() => setOpen(!open)}>{open ? 'Done' : 'Change'}</button></div>
+    {open && <div className="job-split">
+      <input type="range" min="0" max="100" step="5" value={v} onChange={e => update(job.id, { split: +e.target.value })} />
+      <div className="chips">{[50, 60, 70, 100].map(x => <button key={x} className={'chip' + (own && v === x ? ' on' : '')} onClick={() => update(job.id, { split: x })}>{x}/{100 - x}</button>)}
+        {own && <button className="chip" onClick={() => update(job.id, { split: '' })}>Use usual split</button>}</div>
+    </div>}
+  </>
+}
+
 export default function JobInfo({ id }) {
   const job = useRecord(id)
   const extras = useList('extra', r => r.job_id === id && r.data.status === 'pending')
@@ -391,6 +416,7 @@ export default function JobInfo({ id }) {
       </div>
       <div className="small muted status-help">{{ quoting: "You're still pricing this job up.", booked: 'The job is agreed and booked in.', onsite: "You're working on this job now.", finished: 'Done. It moves to the Finished list on the home page.' }[st]}</div>
 
+      <WhoseJob job={job} />
 
       <div className="hub">
         <HubTile icon="materials" label="Materials" color="#4a90d9" onClick={() => go('materials')} />

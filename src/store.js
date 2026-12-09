@@ -128,20 +128,63 @@ async function push() {
   if (Object.keys(pending).length) schedulePush()
 }
 
-// TradeSolo is used by many tradespeople: every row in the cloud belongs to one login (owner),
-// and files go in a folder named after that login. See supabase/tradesolo-setup.sql.
-let myId = null
-const LS_UID = P + 'cloud_uid'
-const cloudPath = path => `${myId}/${path}`
-// A login signing in on this phone for the first time: send everything already on the phone up to it
+// TradeSolo is used by many tradespeople: every row in the cloud belongs to one owner, and files go in a
+// folder named after that owner. A sole trader's owner is their own login; partners share a team, whose id is
+// the owner of the partnership's records. See supabase/migrations.
+let userId = null      // the signed-in login
+let myId = null        // whose records these are: the login, or the partnership (team)
+let memberIds = []     // partnership: both partners' login ids (older files can sit in either one's folder)
+export const team = { id: null, members: [] }
+const LS_UID = P + 'cloud_uid'     // the owner this phone last synced with
+const LS_LOGIN = P + 'cloud_login' // the login that owner was for
+const cloudPath = (path, who = myId) => `${who}/${path}`
+// Signed in: start with what this phone knew last time, then check for a partnership (resolveOwner)
 function adoptLogin(id) {
-  myId = id
-  if (localStorage.getItem(LS_UID) === id) return
+  userId = id
+  myId = localStorage.getItem(LS_LOGIN) === id && localStorage.getItem(LS_UID) ? localStorage.getItem(LS_UID) : id
+  if (localStorage.getItem(LS_UID) !== myId) adoptOwner(myId)
+}
+// The phone is now syncing with a different owner (new login, or joined a partnership):
+// send everything already on the phone up to it and fetch everything from it
+function adoptOwner(owner) {
+  myId = owner
+  if (localStorage.getItem(LS_UID) === owner) return
   Object.keys(records).forEach(k => { pending[k] = true })
   localStorage.removeItem(LS_SYNC)
   localStorage.removeItem(LS_FILES_SEEDED)
-  localStorage.setItem(LS_UID, id)
+  localStorage.setItem(LS_UID, owner)
+  localStorage.setItem(LS_LOGIN, userId)
+  if (channel) { supabase.removeChannel(channel); channel = null }
   save()
+}
+// Is this login in a partnership? (Before the partnership set-up has been run on the server, it's just the login.)
+async function resolveOwner() {
+  try {
+    const { data, error } = await supabase.rpc('team_info')
+    if (error) throw error
+    team.id = data?.team || null
+    team.members = data?.members || []
+    memberIds = team.members.map(m => m.id)
+  } catch { team.id = null; team.members = []; memberIds = [] }
+  adoptOwner(team.id || userId)
+  emit()
+}
+// Partnership invites: make a code for your partner, join with theirs, or leave
+export async function createInvite() {
+  const { data, error } = await supabase.rpc('create_invite')
+  if (error) throw new Error(error.message)
+  await resolveOwner(); startSync()
+  return data
+}
+export async function joinTeam(code) {
+  const { error } = await supabase.rpc('join_team', { invite: code })
+  if (error) throw new Error(error.message)
+  await resolveOwner(); await startSync()
+}
+export async function leaveTeam() {
+  const { error } = await supabase.rpc('leave_team')
+  if (error) throw new Error(error.message)
+  await resolveOwner(); await startSync()
 }
 
 function applyRemote(row) {
@@ -168,6 +211,7 @@ let channel = null
 async function startSync() {
   status.syncing = true; emit()
   try {
+    await resolveOwner()
     await pull()
     await push()
     uploadPendingFiles() // photos and documents can take a while, so the app carries on meanwhile
@@ -200,7 +244,7 @@ export async function initCloud() {
     const was = status.signedIn
     status.signedIn = !!session
     if (session) adoptLogin(session.user.id)
-    else { myId = null; if (channel) { supabase.removeChannel(channel); channel = null } }
+    else { myId = null; userId = null; team.id = null; team.members = []; if (channel) { supabase.removeChannel(channel); channel = null } }
     emit()
     if (session && !was) startSync()
   })
@@ -282,10 +326,14 @@ export async function getFile(path) {
   const local = await idbDo('readonly', st => st.get(path))
   if (local) return local
   if (cloudEnabled && myId) {
-    const { data, error } = await supabase.storage.from('docs').download(cloudPath(path))
-    if (error) throw error
-    idbDo('readwrite', st => st.put(data, path)).catch(() => {})
-    return data
+    // The owner's folder first; files saved before joining a partnership are in a partner's own folder
+    let lastErr = null
+    for (const who of [...new Set([myId, userId, ...memberIds].filter(Boolean))]) {
+      const { data, error } = await supabase.storage.from('docs').download(cloudPath(path, who))
+      if (!error && data) { idbDo('readwrite', st => st.put(data, path)).catch(() => {}); return data }
+      lastErr = error
+    }
+    if (lastErr) throw lastErr
   }
   return null
 }

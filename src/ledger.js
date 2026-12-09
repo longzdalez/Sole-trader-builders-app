@@ -1,5 +1,7 @@
-// Money centre maths: every payment in the app, added up for one sole trader.
-// There's only one person, so every payment counts as theirs: no marking who paid, no splitting.
+// Money centre maths: every payment in the app, added up.
+// Sole trader (one owner): every payment is theirs, no marking who paid, no splitting.
+// Partnership (two owners, Settings → Partnership): each payment is marked with whose account it came out of or
+// went into, profit is split by the partners' shares, and tally/settle say who owes who (as in BP Builders).
 import { list } from './store'
 import { num, today, parseYmd, ymd } from './util'
 
@@ -24,8 +26,10 @@ export function recurDates(d, to) {
 // Who paid (money out) or whose account it went into (money in). Empty = not marked yet. ('business' is from before, and counts as not marked.)
 // Car costs saved before this existed kept the payer in `person`.
 export const payerOf = d => d.payer || (d.cat === 'vehicle' ? d.person : '') || ''
-// The one owner: every payment is theirs
+// Sole trader: every payment is the one owner's. Partnership (two owners): each payment says who paid it,
+// or whose account it went into (payerOf); blank means not marked yet.
 const mine = (owners) => owners[0] || 'Me'
+const payerFor = (d, owners) => owners.length > 1 ? payerOf(d) : mine(owners)
 
 // Every paid item, newest first
 export function allItems(owners) {
@@ -39,13 +43,18 @@ export function allItems(owners) {
     let kind = d.dir === 'in' ? 'income' : 'expense'
     if (d.cat === 'transfer') kind = 'transfer'
     else if (d.dir === 'out' && d.cat === 'wages' && (d.drawing || owners.includes(d.person))) kind = 'drawing'
-    out.push({ key: r.id, id: r.id, src: 'money', kind, amount: a, date: d.date || '', desc: d.desc || '', cat: d.cat, payer: mine(owners), to: d.person || '', job: r.job_id, jobName: jobs[r.job_id] || '', against: d.against || '', from: d.dir === 'in' ? (d.person || clients[r.job_id] || '') : '', receipt: !!d.receipt, vtype: d.vtype || '', vat: num(d.vat), cis: d.cat === 'contractor' && num(d.cisRate) ? Math.round(num(d.cisLabour || d.amount) * num(d.cisRate)) / 100 : 0 })
+    out.push({ key: r.id, id: r.id, src: 'money', kind, amount: a, date: d.date || '', desc: d.desc || '', cat: d.cat, payer: payerFor(d, owners), to: d.person || '', job: r.job_id, jobName: jobs[r.job_id] || '', against: d.against || '', from: d.dir === 'in' ? (d.person || clients[r.job_id] || '') : '', receipt: !!d.receipt, vtype: d.vtype || '', vat: num(d.vat), cis: d.cat === 'contractor' && num(d.cisRate) ? Math.round(num(d.cisLabour || d.amount) * num(d.cisRate)) / 100 : 0 })
   })
   list('genpay').forEach(r => {
     const d = r.data, a = num(d.amount)
     if (!a) return
     // Recurring payments count on each date they fall on, 
-    recurDates(d, t).forEach(date => out.push({ key: r.id + date, id: r.id, src: 'genpay', kind: d.dir === 'in' ? 'income' : 'expense', amount: a, date, desc: d.desc || 'Recurring payment', cat: 'repeat', payer: mine(owners), against: d.against || '', from: '', to: '', job: null, jobName: '' }))
+    recurDates(d, t).forEach(date => out.push({ key: r.id + date, id: r.id, src: 'genpay', kind: d.dir === 'in' ? 'income' : 'expense', amount: a, date, desc: d.desc || 'Recurring payment', cat: 'repeat', payer: owners.length > 1 ? (d.payer || '') : mine(owners), against: d.against || '', from: '', to: '', job: null, jobName: '' }))
+  })
+  // Partnership: "Owed between you" notes count only once ticked. A note that A owes B counts as if B had paid A that much.
+  if (owners.length > 1) list('iou', r => r.data.ticked && num(r.data.amount) > 0).forEach(r => {
+    const d = r.data
+    out.push({ key: r.id, id: r.id, src: 'iou', kind: 'transfer', amount: num(d.amount), date: d.date || '', desc: `${d.from} owes ${d.to}${d.desc ? ': ' + d.desc : ''}`, cat: 'iou', payer: d.to, to: d.from, job: null, jobName: '', against: '', from: '' })
   })
   out.push(...openingItems(owners))
   return out.sort((a, b) => b.date.localeCompare(a.date))
@@ -80,15 +89,52 @@ export function openingItems(owners) {
 
 // The running totals: money in, money out, profit, and what you've paid yourself.
 // Money moved between your own accounts ('transfer') doesn't count either way.
-export function tally(items) {
-  let moneyIn = 0, moneyOut = 0, drew = 0
+// Partnership: also each partner's position. split = { name: percent }, e.g. { Pete: 50, Brian: 50 }.
+// balance > 0 = the business owes them; < 0 = they've had more than their share.
+export function tally(items, owners = [], split = null) {
+  let moneyIn = 0, moneyOut = 0, drew = 0, unmarked = 0
+  const acc = Object.fromEntries(owners.map(n => [n, { name: n, putIn: 0, received: 0, drew: 0, sent: 0, got: 0 }]))
+  const isOwner = n => !!acc[n]
   items.forEach(it => {
-    if (it.kind === 'expense') moneyOut += it.amount
-    else if (it.kind === 'income') moneyIn += it.amount
-    else if (it.kind === 'drawing') drew += it.amount
+    const a = it.amount
+    if (it.kind === 'expense') { moneyOut += a; if (isOwner(it.payer)) acc[it.payer].putIn += a; else unmarked++ }
+    else if (it.kind === 'income') { moneyIn += a; const who = againstOf(it, owners); if (who) acc[who].received += a; else unmarked++ }
+    else if (it.kind === 'drawing') { drew += a; if (isOwner(it.to)) acc[it.to].drew += a; if (isOwner(it.payer)) acc[it.payer].sent += a }
+    else if (it.kind === 'transfer') { if (isOwner(it.payer)) acc[it.payer].sent += a; if (isOwner(it.to)) acc[it.to].got += a }
   })
   const profit = moneyIn - moneyOut
-  return { moneyIn, moneyOut, profit, drew, left: profit - drew }
+  const pct = n => split && split[n] != null ? split[n] / 100 : 1 / Math.max(1, owners.length)
+  // A job can have its own split (job.data.split = percent for the first partner); everything else uses the business split
+  const jobPct = jobSplits()
+  const shareOf = n => owners.length < 2 ? profit : items.reduce((t, it) => {
+    if (it.kind !== 'income' && it.kind !== 'expense') return t
+    const js = it.job && jobPct[it.job]
+    const f = js != null ? (n === owners[0] ? js : 100 - js) / 100 : pct(n)
+    return t + (it.kind === 'income' ? it.amount : -it.amount) * f
+  }, 0)
+  const people = owners.map(n => { const p = acc[n], share = shareOf(n); return { ...p, share, pct: Math.round(pct(n) * 100), balance: p.putIn + p.sent + share - p.received - p.drew - p.got } })
+  return { moneyIn, moneyOut, profit, drew, left: profit - drew, people, unmarked: owners.length > 1 ? unmarked : 0 }
+}
+
+// Jobs with their own profit split: { jobId: percent for the first partner }
+export function jobSplits() {
+  const out = {}
+  list('job', r => r.data.split != null && r.data.split !== '').forEach(r => { const v = Number(r.data.split); if (v >= 0 && v <= 100) out[r.id] = v })
+  return out
+}
+
+// Who a payment in counts for: who it's set against, or (if that isn't chosen) whose account it went into. '' = not marked.
+export const againstOf = (it, owners) => owners.includes(it.against) ? it.against : owners.includes(it.payer) ? it.payer : ''
+
+// Partnership: plain-English "who owes who", plus the settle-up payment that squares it.
+// Balances add up to (nearly) zero, so half the gap between the two moving from one to the other leaves both even.
+export function settle(people, fmt) {
+  const [a, b] = people || []
+  if (!a || !b) return { lines: [], pay: null }
+  const diff = Math.round((a.balance - b.balance) / 2 * 100) / 100
+  if (Math.abs(diff) < 1) return { lines: ['You\'re all square. Nobody owes anybody.'], pay: null }
+  const [up, down] = diff > 0 ? [a, b] : [b, a], amount = Math.abs(diff)
+  return { lines: [`${down.name} owes ${up.name} ${fmt(amount)}.`], pay: { from: down.name, to: up.name, amount } }
 }
 
 // Finished months can be locked so nothing in them changes by accident

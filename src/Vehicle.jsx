@@ -7,23 +7,49 @@ import { money, num, today, shortDate } from './util'
 import { isLocked, lockMsg, findDuplicate } from './ledger'
 import { useSettings } from './pages/Settings'
 
-// The one owner as [{ name, letter }]
+// The owner(s) as [{ name, letter }]: one for a sole trader, two in a partnership
 export function usePayers() {
-  const { me } = useSettings()
-  return [{ name: me, letter: (me.trim()[0] || '?').toUpperCase() }]
+  const { owners } = useSettings()
+  const ls = owners.map(n => (n.trim()[0] || '?').toUpperCase())
+  // Two partners with the same initial get two letters each
+  return owners.slice(0, 2).map((n, i) => ({ name: n, letter: ls[0] === ls[1] ? n.trim().slice(0, 2) : ls[i] }))
 }
 export const useMe = () => useSettings().me
 
 // Old payments could be marked 'business'. Kept for older code that checks it.
 export const BIZ = 'business'
-// There's only one person, so there's nothing to pick. Kept so the forms that used it still work.
-export function PayerToggle() { return null }
+// Partnership: two small buttons with the partners' initials. Tap one to pick; tap it again to clear.
+// Sole trader: there's only one person, so there's nothing to pick.
+export function PayerToggle({ value, onChange, big, disabled }) {
+  const payers = usePayers()
+  if (payers.length < 2) return null
+  return (
+    <span className={'payer-toggle' + (big ? ' big' : '') + (disabled ? ' locked' : '')} onClick={e => e.stopPropagation()}>
+      {payers.map(p => (
+        <button key={p.name} type="button" disabled={disabled} className={value === p.name ? 'on' : ''} aria-pressed={value === p.name}
+          aria-label={p.name} title={p.name} onClick={() => onChange(value === p.name ? '' : p.name)}>{p.letter}</button>
+      ))}
+    </span>
+  )
+}
 
 // Used to ask who paid. With one person there's nothing to ask: it just carries on, unless there's
 // a choice not to add it to money, in which case it asks that.
-export function WhoPaidSheet({ title, text, onPick, onSkip, onClose }) {
+export function WhoPaidSheet({ title, text, into, onPick, onSkip, onClose }) {
   const me = useMe()
-  useEffect(() => { if (!onSkip) onPick(me) }, [])
+  const payers = usePayers()
+  const two = payers.length > 1
+  useEffect(() => { if (!onSkip && !two) onPick(me) }, [])
+  // Partnership: ask who paid, or whose account the money went into
+  if (two) return (
+    <Sheet open onClose={onClose} title={title}>
+      {text && <p className="small muted" style={{ marginTop: 0 }}>{text}</p>}
+      <div className="who-grid">
+        {payers.map(p => <button key={p.name} className="btn primary big" onClick={() => onPick(p.name)}><b>{p.letter}</b> {into ? `Into ${p.name}'s account` : `${p.name} paid`}</button>)}
+        {onSkip && <button className="btn ghost" onClick={onSkip}>Don't add it to money</button>}
+      </div>
+    </Sheet>
+  )
   if (!onSkip) return null
   return (
     <Sheet open onClose={onClose} title={title}>

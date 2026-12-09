@@ -1,5 +1,23 @@
 [
   {
+    "id": "2026-12-09-01",
+    "title": "Run it with a partner",
+    "items": [
+      {
+        "title": "Partnerships",
+        "text": "In Settings, choose Partnership and put in both names. Every payment then says who paid it or whose account it went into, each job can be one partner's, and the Money centre shows who owes who, with a Settle up button and Owed between you notes."
+      },
+      {
+        "title": "Any split",
+        "text": "Split the profit 50/50 or however you like, and give any job its own split (say 70/30 when one of you did most of the work)."
+      },
+      {
+        "title": "Two phones, one business",
+        "text": "Both partners sign in under Cloud backup, then one taps Invite and sends the code. After that you both see the same jobs and money."
+      }
+    ]
+  },
+  {
     "id": "2026-12-08-06",
     "title": "Groundworks is here, and more for decorators",
     "items": [

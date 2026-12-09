@@ -3,6 +3,8 @@
 //   Money in:  client payments and any other money coming in
 //   Money out: Subcontractor / Materials / Vehicle / Miscellaneous
 // Sole trader: everything is the owner's, so there's no "who paid" to pick.
+// Partnership: money out says which partner paid, money in says whose account it went into, and there's a
+// third tab for money one partner pays the other (which isn't money in or out of the business).
 // Every entry has a description, a date and (optionally) a job.
 import { useEffect, useRef, useState } from 'react'
 import { put, remove, removeWithUndo, list, useList } from './store'
@@ -13,6 +15,7 @@ import { readReceipt } from './receipt'
 import { useSettings } from './pages/Settings'
 import { isLocked, lockMsg, findDuplicate } from './ledger'
 import { jobStatus } from './jobs'
+import { PayerToggle } from './Vehicle'
 import './money-form.css'
 
 const OUT_OPTIONS = [
@@ -30,13 +33,14 @@ const IN_OPTIONS = [
   ['client', 'Payment from a client', 'Deposits, stage payments, final payments'],
   ['other', 'Other money in', 'Refunds, grants, anything else'],
 ]
-export function whatOptions(dir) {
+export function whatOptions(dir, owners = []) {
+  if (dir === 'between') return owners.flatMap(a => owners.filter(b => b !== a).map(b => [`pay:${a}>${b}`, `${a} paid ${b}`, 'Money from one of you to the other']))
   if (dir === 'in') return IN_OPTIONS.map(o => [...o])
   return OUT_OPTIONS.map(o => [...o])
 }
 // The "What for?" label for a saved payment
 export function whatLabel(d) {
-  if (d.cat === 'transfer') return 'Moved between your own accounts'
+  if (d.cat === 'transfer') return d.payer && d.person ? `${d.payer} paid ${d.person}` : 'Moved between your own accounts'
   if (d.dir === 'in') return IN_OPTIONS.find(o => o[0] === d.cat)?.[1] || 'Money in'
   return OUT_OPTIONS.find(o => o[0] === d.cat)?.[1] || OLD_CATS[d.cat] || 'Money out'
 }
@@ -51,16 +55,20 @@ function useLiveJobs() {
 
 // start: { data } to pre-fill, { id, data, job_id } to change a saved payment, { file } to read a receipt, { catchup: true } for an earlier payment
 export default function QuickMoney({ start = {}, onClose, onSaved }) {
-  const { me } = useSettings()
+  const { me, owners, partnership } = useSettings()
+  const two = !!partnership?.on
   const jobs = useLiveJobs()
   const editing = !!start.id
   const scan = !!start.file
   const [d, setD] = useState(() => {
     const s = start.data || {}
-    const dir = s.dir === 'in' ? 'in' : 'out'
-    const what = dir === 'in' ? (s.cat === 'other' ? 'other' : s.id || s.amount || s.cat ? 'client' : '') : (s.cat === 'transfer' ? 'other' : s.cat || '')
+    const between = two && (s.dir === 'between' || (s.cat === 'transfer' && s.payer && s.person))
+    const dir = between ? 'between' : s.dir === 'in' ? 'in' : 'out'
+    const what = between ? (s.payer && s.person ? `pay:${s.payer}>${s.person}` : '') : dir === 'in' ? (s.cat === 'other' ? 'other' : s.id || s.amount || s.cat ? 'client' : '') : (s.cat === 'transfer' ? 'other' : s.cat || '')
+    // Partnership: who paid (money out) defaults to whoever's phone this is; money in to the usual account
+    const payer = !two ? '' : (s.payer && owners.includes(s.payer) ? s.payer : s.id ? '' : dir === 'in' ? partnership.bankOwner : me)
     return {
-      dir, what, amount: s.amount ? String(s.amount) : '', desc: s.desc || '',
+      dir, what, payer, amount: s.amount ? String(s.amount) : '', desc: s.desc || '',
       date: s.date === '' && start.catchup ? '' : (s.date || today()), job: start.job_id || NO_JOB, receipt: s.receipt || null, vat: s.vat ? String(s.vat) : '',
     }
   })
@@ -71,10 +79,10 @@ export default function QuickMoney({ start = {}, onClose, onSaved }) {
   const amountRef = useRef(null)
   const set = p => setD(x => ({ ...x, ...p }))
   const job = jobs.find(j => j.id === d.job) || (d.job !== NO_JOB ? list('job').find(j => j.id === d.job) : null)
-  const opts = whatOptions(d.dir)
+  const opts = whatOptions(d.dir, owners)
   const chosen = opts.find(o => o[0] === d.what) || (d.what && OLD_CATS[d.what] ? [d.what, OLD_CATS[d.what], ''] : null)
   const isIn = d.dir === 'in'
-  const isBetween = false
+  const isBetween = d.dir === 'between'
   const isOut = d.dir === 'out'
 
   // Read a receipt photo: fills in the amount, VAT, shop and date where it can
@@ -92,7 +100,7 @@ export default function QuickMoney({ start = {}, onClose, onSaved }) {
   }
   useEffect(() => { if (scan) readFile(start.file); else if (!editing) setTimeout(() => amountRef.current?.focus(), 350) }, [])
 
-  const switchDir = dir => { if (dir !== d.dir) { set({ dir, what: '', receipt: dir === 'out' ? d.receipt : null }); setPicking(true) } }
+  const switchDir = dir => { if (dir !== d.dir) { set({ dir, what: '', receipt: dir === 'out' ? d.receipt : null, payer: two ? (dir === 'in' ? partnership.bankOwner : me) : '', job: dir === 'between' ? NO_JOB : d.job }); setPicking(true) } }
   const pick = k => { set({ what: k }); setPicking(false) }
 
   const save = again => {
@@ -107,10 +115,14 @@ export default function QuickMoney({ start = {}, onClose, onSaved }) {
       if (dup && !confirm(`This looks like a payment already saved: ${dup.data.desc || 'no description'}, ${money(dup.data.amount)} on ${shortDate(dup.data.date)}. Save it anyway?`)) return
     }
     let data
-    if (isIn) {
-      data = { dir: 'in', cat: d.what, amount, desc, date: d.date, status: 'paid', payer: me, person: '' }
+    if (two && !isBetween && !d.payer) return alert(isIn ? 'Tap whose account it went into' : 'Tap who paid')
+    if (isBetween) {
+      const [from, to] = d.what.slice(4).split('>')
+      data = { dir: 'out', cat: 'transfer', amount, desc, date: d.date, status: 'paid', payer: from, person: to }
+    } else if (isIn) {
+      data = { dir: 'in', cat: d.what, amount, desc, date: d.date, status: 'paid', payer: two ? d.payer : me, against: two ? d.payer : undefined, person: '' }
     } else {
-      data = { dir: 'out', cat: d.what, amount, desc, date: d.date, status: 'paid', payer: me, person: d.what === 'contractor' ? desc : '' }
+      data = { dir: 'out', cat: d.what, amount, desc, date: d.date, status: 'paid', payer: two ? d.payer : me, person: d.what === 'contractor' ? desc : '' }
       if (d.receipt) data.receipt = d.receipt
       if (num(d.vat)) data.vat = num(d.vat)
     }
@@ -127,13 +139,14 @@ export default function QuickMoney({ start = {}, onClose, onSaved }) {
   const del = () => { removeWithUndo(start.id, d.desc || 'Payment'); onClose() }
 
   const dateChip = !d.date ? '' : d.date === today() ? 'today' : d.date === yesterday() ? 'yesterday' : 'other'
-  const title = editing ? 'Change payment' : start.catchup ? 'Earlier payment' : isIn ? 'Money in' : 'Money out'
+  const title = editing ? 'Change payment' : start.catchup ? 'Earlier payment' : isBetween ? 'Between you' : isIn ? 'Money in' : 'Money out'
   return (
     <Sheet open onClose={onClose} title={title}>
       {start.catchup && !editing && <p className="small muted" style={{ marginTop: 0 }}>A payment from before you used the app. Put in the date it was paid and it counts in your totals from then.</p>}
-      <div className="seg">
-        <button className={isOut ? 'on out' : ''} onClick={() => switchDir('out')}>Money out</button>
-        <button className={isIn ? 'on in' : ''} onClick={() => switchDir('in')}>Money in</button>
+      <div className={'seg' + (two ? ' qm-seg3' : '')}>
+        <button className={isOut ? 'on out' : ''} onClick={() => switchDir('out')}>{two ? 'Out' : 'Money out'}</button>
+        <button className={isIn ? 'on in' : ''} onClick={() => switchDir('in')}>{two ? 'In' : 'Money in'}</button>
+        {two && <button className={isBetween ? 'on' : ''} onClick={() => switchDir('between')}>Between you</button>}
       </div>
 
       <label className={'qm-amount ' + d.dir}>
@@ -158,9 +171,10 @@ export default function QuickMoney({ start = {}, onClose, onSaved }) {
       )}
 
       {chosen && !picking && <>
+        {two && !isBetween && <div className="qm-who-row"><span>{isIn ? 'Went into whose account?' : 'Who paid?'}</span><PayerToggle big value={d.payer} onChange={p => set({ payer: p })} /></div>}
         <label className="field"><span>Description</span>
           <input value={d.desc} list="qm-desc" onChange={e => set({ desc: e.target.value })}
-            placeholder={isIn ? 'e.g. Stage 2 payment from Mrs Smith' : d.what === 'contractor' ? 'e.g. Dave the plasterer, 2 days' : d.what === 'vehicle' ? 'e.g. Diesel, van' : d.what === 'materials' ? 'e.g. Timber from Jewson' : 'What it was for'} />
+            placeholder={isBetween ? 'e.g. Squaring up for October' : isIn ? 'e.g. Stage 2 payment from Mrs Smith' : d.what === 'contractor' ? 'e.g. Dave the plasterer, 2 days' : d.what === 'vehicle' ? 'e.g. Diesel, van' : d.what === 'materials' ? 'e.g. Timber from Jewson' : 'What it was for'} />
         </label>
         <Suggest id="qm-desc" values={list('money', m => m.data.dir === d.dir && m.data.cat === d.what).map(m => m.data.desc)} />
 
