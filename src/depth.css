@@ -217,3 +217,11 @@ input[type=range] { accent-color: #ff8a2b; width: 100%; }
 /* Settings section headings */
 .set-h { margin: 22px 6px 10px; font-size: 13px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .set-h:first-child { margin-top: 4px; }
+/* Settings: cards fold shut, tap the title to open */
+.set-folds .card:not(.no-fold) > .card-head { cursor: pointer; user-select: none; margin-bottom: 0; position: relative; padding-right: 34px; }
+.set-folds .card:not(.no-fold) > .card-head::after { content: ''; position: absolute; right: 6px; top: 50%; width: 10px; height: 10px; margin-top: -7px; border-right: 3px solid var(--muted); border-bottom: 3px solid var(--muted); border-radius: 2px; transform: rotate(45deg); transition: transform .2s var(--spring); }
+.set-folds .card.fold-open > .card-head::after { transform: rotate(225deg); margin-top: -2px; }
+.set-folds .card:not(.no-fold):not(.fold-open):has(> .card-head) > :not(.card-head) { display: none !important; }
+.set-folds .card:not(.no-fold):not(.fold-open):has(> .card-head) { padding-top: 14px; padding-bottom: 14px; }
+.set-folds .card.fold-open > .card-head { margin-bottom: 12px; }
+.working-in .trade-pick { margin: 0; }

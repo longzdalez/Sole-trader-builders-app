@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-14-01",
+    "title": "Tidier Settings",
+    "items": [
+      {
+        "title": "Settings fold away",
+        "text": "Each section in Settings is now a small bar. Tap one to open it, tap again to close it."
+      },
+      {
+        "title": "Switch trade in Settings",
+        "text": "The trade switch has moved from the home page to the top of Settings, under Working in."
+      }
+    ]
+  },
+  {
     "id": "2026-12-09-03",
     "title": "AI on the home page, tidier Settings",
     "items": [

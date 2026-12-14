@@ -88,17 +88,37 @@ function TradesCard() {
   return (
     <section className="card">
       <div className="card-head"><h2>Your trades</h2></div>
-      <p className="small muted" style={{ marginTop: 0 }}>Tick every trade you do. Each one has its own colours, materials, calculators and shops. Switch between them from the top of the home page.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>Tick every trade you do. Each one has its own colours, materials, calculators and shops. Switch between them at the top of Settings.</p>
       <div className="trade-grid">{TRADE_LIST.map(t => {
         const on = ids.includes(t.id)
         return <button key={t.id} className={'trade-tile' + (on ? ' on' : '')} style={{ '--tc': t.theme.main, '--ta': t.theme.accent }} onClick={() => toggle(t.id)} aria-pressed={on}>
           <span className="trade-sw"><i /><i /></span><b>{t.label}</b>{on && <Icon name="check" size={18} stroke={3} />}
         </button>
       })}</div>
-      {mine.length > 1 && <><h3 className="sub-h">Working in now</h3>
-        <div className="pk-presets">{mine.map(t => <button key={t.id} className={'chip' + (t.id === trade.id ? ' on' : '')} onClick={() => setActiveTrade(t.id)}>{t.label}</button>)}</div></>}
     </section>
   )
+}
+
+// The trade you're working in now (this used to be the switch at the top of the home page). Always open, top of Settings.
+function WorkingInCard() {
+  const { trade, mine } = useTrade()
+  return <section className="card no-fold working-in">
+    <div className="card-head"><h2>Working in</h2></div>
+    <div className="trade-pick">{mine.map(t => <button key={t.id} className={'trade-opt' + (t.id === trade.id ? ' on' : '')} style={{ '--tc': t.theme.main, '--ta': t.theme.accent }} onClick={() => setActiveTrade(t.id)}>
+      <span className="trade-sw"><i /><i /></span><b>{t.label}</b>{t.id === trade.id && <Icon name="check" size={18} stroke={3} />}
+    </button>)}</div>
+    <p className="small muted" style={{ margin: '8px 0 0' }}>The colours, materials, calculators and shops change with it. Add or remove trades in Your trades below.</p>
+  </section>
+}
+
+// Settings cards fold shut so the page is short: tap a card's title to open it. Remembers what's open while you're here.
+function foldClick(e) {
+  const head = e.target.closest('.card-head')
+  if (!head || e.target.closest('button, a, input, select, label')) return
+  const card = head.closest('.card')
+  if (!card || card.classList.contains('no-fold')) return
+  card.classList.toggle('fold-open')
+  head.setAttribute('aria-expanded', card.classList.contains('fold-open'))
 }
 
 // Pick the colours for the whole app: a ready-made theme, your own two colours, or a random pair
@@ -311,8 +331,10 @@ export default function Settings() {
   return (
     <div className="page">
       <TopBar title="Settings" onBack={() => back('/')} />
-      <main className="content">
+      <main className="content set-folds" onClick={foldClick}>
         {/* Most important first: the business, then your data, then how it looks, then help */}
+        <WorkingInCard />
+
         <h2 className="set-h">Your business</h2>
         <YourBusinessCard />
         <section className="card">
