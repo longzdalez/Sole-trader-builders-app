@@ -99,11 +99,11 @@ function TradesCard() {
   )
 }
 
-// The trade you're working in now (this used to be the switch at the top of the home page). Always open, top of Settings.
+// The trade you're working in now (this used to be the switch at the top of the home page). Top of Settings; folds like the rest, showing the current trade.
 function WorkingInCard() {
   const { trade, mine } = useTrade()
-  return <section className="card no-fold working-in">
-    <div className="card-head"><h2>Working in</h2></div>
+  return <section className="card working-in">
+    <div className="card-head"><h2>Working in: <span className="wi-now">{trade.label}</span></h2></div>
     <div className="trade-pick">{mine.map(t => <button key={t.id} className={'trade-opt' + (t.id === trade.id ? ' on' : '')} style={{ '--tc': t.theme.main, '--ta': t.theme.accent }} onClick={() => setActiveTrade(t.id)}>
       <span className="trade-sw"><i /><i /></span><b>{t.label}</b>{t.id === trade.id && <Icon name="check" size={18} stroke={3} />}
     </button>)}</div>

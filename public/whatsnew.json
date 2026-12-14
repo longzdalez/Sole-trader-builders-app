@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-14-03",
+    "title": "Working in folds away too",
+    "items": [
+      {
+        "title": "Shorter Settings",
+        "text": "Working in at the top of Settings now folds like the rest. It still shows which trade you're in; tap it to switch."
+      }
+    ]
+  },
+  {
     "id": "2026-12-14-02",
     "title": "Search your payments",
     "items": [
