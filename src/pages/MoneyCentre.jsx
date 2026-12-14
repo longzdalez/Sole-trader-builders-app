@@ -437,11 +437,39 @@ function SpendChart({ items }) {
   </>
 }
 
+// Search every payment by name, job, who from or to, type, or amount ("hairpins", "Travis", "45", "£45.50")
+function matches(it, q) {
+  const words = q.toLowerCase().replace(/£/g, '').split(/\s+/).filter(Boolean)
+  const text = [it.desc, it.jobName, it.from, it.to, CAT[it.cat], it.kind === 'income' ? 'money in' : 'money out'].join(' ').toLowerCase()
+  const amt = it.amount.toFixed(2), whole = String(Math.round(it.amount))
+  return words.every(w => {
+    const n = w.replace(/,/g, '')
+    if (/^\d+(\.\d{1,2})?$/.test(n)) return amt === (+n).toFixed(2) || amt.startsWith(n + (n.includes('.') ? '' : '.')) || whole === n || text.includes(w)
+    return text.includes(w)
+  })
+}
+function SearchSheet({ items, onOpen, onClose }) {
+  const [q, setQ] = useState('')
+  const [shown, setShown] = useState(60)
+  const rows = q.trim() ? items.filter(it => matches(it, q.trim())) : []
+  const tin = rows.filter(it => it.kind === 'income').reduce((s, it) => s + it.amount, 0)
+  const tout = rows.filter(it => it.kind === 'expense' || it.kind === 'drawing').reduce((s, it) => s + it.amount, 0)
+  return <Sheet open onClose={onClose} title="Search payments">
+    <div className="mc-search"><Icon name="search" size={20} /><input autoFocus type="text" value={q} onChange={e => { setQ(e.target.value); setShown(60) }} placeholder="Name, job, shop or amount" enterKeyHint="search" />{q && <button className="link-btn" onClick={() => setQ('')}>Clear</button>}</div>
+    {q.trim() && <div className="ml-head"><div><span>{rows.length} payment{rows.length === 1 ? '' : 's'} found</span><b>{tin > 0 && <span className="pos">+{money(tin)} </span>}{tout > 0 && <span className="neg">−{money(tout)}</span>}{!tin && !tout && money(0)}</b></div></div>}
+    {q.trim() && rows.length === 0 && <p className="muted small">Nothing matches "{q.trim()}". Try part of the name, or the amount.</p>}
+    {!q.trim() && <p className="muted small">Type part of a name (like "hairpins" or "Travis"), a job, or an amount (like 45 or 45.50).</p>}
+    <div className="ml-list">{rows.slice(0, shown).map(it => <ListRow key={it.key} it={it} onOpen={x => { onClose(); onOpen(x) }} />)}</div>
+    {rows.length > shown && <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => setShown(s => s + 100)}>Show more ({rows.length - shown} left)</button>}
+  </Sheet>
+}
+
 export default function MoneyCentre() {
   const { settings, owners, items, t } = useCentre()
   const [tab, setTab] = useState('home')
   const [qm, setQm] = useState(null)
   const [saved, setSaved] = useState(null)
+  const [search, setSearch] = useState(false)
   // Open a payment: job payments open their job, repeat payments the cash flow page, everything else the £ form
   const onOpen = it => {
     if (it.src === 'genpay') return nav('/cashflow')
@@ -456,7 +484,7 @@ export default function MoneyCentre() {
   }
   return (
     <div className="page">
-      <TopBar title="Money centre" sub="All your money in one place" onBack={() => back('/')} />
+      <TopBar title="Money centre" sub="All your money in one place" onBack={() => back('/')} right={<button className="icon-btn" onClick={() => setSearch(true)} aria-label="Search payments"><Icon name="search" size={24} /></button>} />
       <main className="content">
         <div className="seg mc-tabs">
           {[['home', 'Money'], ['jobs', 'Jobs'], ['tax', 'Tax']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); window.scrollTo(0, 0) }}>{l}</button>)}
@@ -467,6 +495,7 @@ export default function MoneyCentre() {
       </main>
       {qm && <QuickMoney key={qm.id || JSON.stringify(qm.data || {})} start={qm} onClose={() => setQm(null)} onSaved={setSaved} />}
       <SavedToast saved={saved} onDone={() => setSaved(null)} />
+      {search && <SearchSheet items={items} onOpen={onOpen} onClose={() => setSearch(false)} />}
     </div>
   )
 }

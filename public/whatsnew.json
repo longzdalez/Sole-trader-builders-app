@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-14-02",
+    "title": "Search your payments",
+    "items": [
+      {
+        "title": "Find any payment",
+        "text": "Tap the magnifying glass at the top of the Money centre. Type part of a name (like \"hairpins\"), a shop, a job or an amount, and every matching payment shows with the total."
+      }
+    ]
+  },
+  {
     "id": "2026-12-14-01",
     "title": "Tidier Settings",
     "items": [

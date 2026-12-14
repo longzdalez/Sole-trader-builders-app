@@ -225,3 +225,7 @@ input[type=range] { accent-color: #ff8a2b; width: 100%; }
 .set-folds .card:not(.no-fold):not(.fold-open):has(> .card-head) { padding-top: 14px; padding-bottom: 14px; }
 .set-folds .card.fold-open > .card-head { margin-bottom: 12px; }
 .working-in .trade-pick { margin: 0; }
+/* Money centre search */
+.mc-search { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 14px; margin-bottom: 12px; border-radius: 18px; background: #fff; box-shadow: inset 0 2px 5px rgba(14, 74, 51, .12), 0 0 0 1.5px var(--line); color: var(--muted); }
+.mc-search input { flex: 1; border: 0; background: none; font: inherit; font-size: 17px; font-weight: 700; padding: 12px 4px; outline: none; color: var(--ink); min-width: 0; }
+.ml-head .pos { color: #13804c; } .ml-head .neg { color: #c2410c; }
