@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-15-02",
+    "title": "Measurements & site notes",
+    "items": [
+      {
+        "title": "Jot down sizes on every job",
+        "text": "Open a job and scroll to Measurements & site notes. Type something like \"Kitchen 4.2 x 3.6 x 2.4\" and it works out the floor, walls, perimeter and volume. Add notes and a photo or sketch too."
+      },
+      {
+        "title": "Straight into a quote",
+        "text": "Tap Talk a quote under your measurements and they're already filled in for the AI to price."
+      }
+    ]
+  },
+  {
     "id": "2026-12-15-01",
     "title": "Tell us how it's going",
     "items": [

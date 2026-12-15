@@ -242,7 +242,7 @@ function JobPickSheet({ title, onPick, onClose, defaultName, defaultClient }) {
 // Describe the job in your own words (or with the keyboard's microphone). AI suggests materials, using your
 // own price book where it can, and the days. Nothing is added until you tap "Add these".
 function TalkQuote({ d, onAdd }) {
-  const [text, setText] = useState('')
+  const [text, setText] = useState(d.talk || '')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [res, setRes] = useState(null)

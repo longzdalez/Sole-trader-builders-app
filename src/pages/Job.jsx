@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MeasurementsCard } from '../Measurements'
 import { WriteMessageSheet, aiPossible } from '../WriteMessage'
 import { useRecord, update, useList, list } from '../store'
 import { Icon, TopBar, Field, Empty, PromptSheet, Sheet } from '../ui'
@@ -461,6 +462,7 @@ export default function JobInfo({ id }) {
       <ScopeAndValue job={job} />
       </section>
       <section className="home-page">
+      <MeasurementsCard job={job} />
       <section className="card">
         <div className="card-head"><h2>Professional services</h2></div>
         {PROS.map(p => <ProBox key={p.key} job={job} pro={p} />)}
