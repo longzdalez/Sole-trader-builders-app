@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { ErrorBoundary, FeedbackHost } from './feedback'
+import { ErrorBoundary, FeedbackHost, AskFeedback } from './feedback'
 import './styles.css'
 import './redesign.css'
 import './redesign2.css'
@@ -89,6 +89,7 @@ function App() {
   return <>
     <ErrorBoundary route={r.join('/')}>{page}</ErrorBoundary>
     <FeedbackHost />
+    <AskFeedback />
     <UndoBar />
     <AlarmPopup />
     <WhatsNew />

@@ -47,7 +47,7 @@ export function sendFeedback(kind, text, extra) {
   location.href = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }
 
-export const openFeedback = () => window.dispatchEvent(new Event('open-feedback'))
+export const openFeedback = (kind) => window.dispatchEvent(new CustomEvent('open-feedback', { detail: kind }))
 
 const KINDS = [['problem', 'Something\'s not working'], ['idea', 'An idea'], ['love', 'Something I like']]
 
@@ -56,7 +56,7 @@ export function FeedbackHost() {
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState('problem')
   const [text, setText] = useState('')
-  useEffect(() => { const h = () => setOpen(true); window.addEventListener('open-feedback', h); return () => window.removeEventListener('open-feedback', h) }, [])
+  useEffect(() => { const h = e => { if (typeof e.detail === 'string') setKind(e.detail); setOpen(true) }; window.addEventListener('open-feedback', h); return () => window.removeEventListener('open-feedback', h) }, [])
   if (!open) return null
   const send = () => { sendFeedback(kind === 'problem' ? 'problem' : kind === 'idea' ? 'idea' : 'feedback', text); setOpen(false); setText('') }
   return (
@@ -73,6 +73,48 @@ export function FeedbackHost() {
         <button className="btn primary" onClick={send}><Icon name="mail" size={18} /> Open email</button>
       </div>
       <p className="small muted" style={{ marginBottom: 0 }}>Goes to {FEEDBACK_EMAIL}. Your jobs and money are never sent.</p>
+    </Sheet>
+  )
+}
+
+// "How's TradeSolo working for you?" – asks once the person has used the app for a few days (on 2+ different days),
+// then one more check-in about a week later. "Maybe later" asks again in 3 days. Never more than 3 times in all.
+const ASK = P + 'ask_feedback'   // { first: 'YYYY-MM-DD', days: [...], asked: n, next: 'YYYY-MM-DD' }
+const dayStr = (d = new Date()) => d.toISOString().slice(0, 10)
+const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return dayStr(d) }
+const readAsk = () => { try { return JSON.parse(localStorage.getItem(ASK) || 'null') } catch { return null } }
+const saveAsk = a => { try { localStorage.setItem(ASK, JSON.stringify(a)) } catch { } }
+
+export function AskFeedback() {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const today = dayStr()
+    let a = readAsk() || { first: today, days: [], asked: 0, next: addDays(3) }
+    if (!a.days.includes(today)) a.days = [...a.days, today].slice(-30)
+    saveAsk(a)
+    if (a.asked >= 3 || today < a.next || a.days.length < 2) return
+    // Wait a moment so it never lands on top of What's new or something the person is doing
+    const t = setTimeout(() => {
+      const busy = document.querySelector('.sheet-backdrop') || (location.hash.replace('#', '') || '/') !== '/'
+      if (!busy) setOpen(true)
+    }, 6000)
+    return () => clearTimeout(t)
+  }, [])
+  if (!open) return null
+  const answered = kind => {
+    const a = readAsk(); a.asked++; a.next = addDays(7); saveAsk(a)
+    setOpen(false); openFeedback(kind)
+  }
+  const later = () => { const a = readAsk(); a.asked++; a.next = addDays(3); saveAsk(a); setOpen(false) }
+  return (
+    <Sheet open onClose={later} title="How's TradeSolo working for you?">
+      <p className="small muted" style={{ marginTop: 0 }}>You've been using the app for a few days. A quick word helps make it better for every tradesperson. It only takes a minute.</p>
+      <div className="ask-fb">
+        <button onClick={() => answered('love')}><span>👍</span><b>Going well</b><em>Tell us what you like</em></button>
+        <button onClick={() => answered('problem')}><span>👎</span><b>Something's wrong</b><em>Something broken or confusing</em></button>
+        <button onClick={() => answered('idea')}><span>💡</span><b>I've got an idea</b><em>Something you wish it did</em></button>
+      </div>
+      <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={later}>Maybe later</button>
     </Sheet>
   )
 }
