@@ -2,7 +2,7 @@ import { P } from '../trades'
 import { openFeedback } from '../feedback'
 import { useRef, useState, useEffect } from 'react'
 import { put, list, useRecord, signIn, signUp, signOut, cloudEnabled, useStatus, supabase, team, createInvite, joinTeam, leaveTeam } from '../store'
-import { Icon, TopBar, Field } from '../ui'
+import { Icon, TopBar, Field, Sheet } from '../ui'
 import { nav, back } from '../router'
 import { BackupCard } from '../Backup'
 import { accountantCsv } from './Money'
@@ -191,6 +191,26 @@ const setS = patch => put('settings', patch, { id: 'settings' })
 
 // Just me, or a partnership of two. Partnership switches on "who paid" on payments, whose job, who owes who
 // in the Money centre, Owed between you notes and the profit split. Nothing already entered changes.
+// Shown when someone picks Partnership (and from the card): how tax works differently for a partnership.
+export function PartnershipTaxInfo({ onClose }) {
+  return <Sheet open onClose={onClose} title="Partnerships and tax">
+    <p className="small" style={{ marginTop: 0 }}>Tax works differently for a partnership than for a sole trader. The main points:</p>
+    <ul className="pt-info">
+      <li><b>Two kinds of tax return.</b> The partnership sends its own return (form SA800) every year, <i>and</i> each partner sends their own Self Assessment.</li>
+      <li><b>The partnership pays no tax itself.</b> Each partner pays tax on their own share of the profit.</li>
+      <li><b>One partner is in charge of the return.</b> You choose a "nominated partner" to send the partnership return and keep the records.</li>
+      <li><b>Shares follow your agreement.</b> HMRC splits the profit the way your partnership agreement says. If you split some jobs differently in the app, your agreement needs to allow that.</li>
+      <li><b>Your share goes on the partnership pages</b> (SA104) of your own return, not the self-employed pages, and must match the partnership return.</li>
+      <li><b>You can't send it from TradeSolo.</b> Partnerships aren't in Making Tax Digital yet, so the partnership return goes on paper or through paid tax software, usually by your accountant.</li>
+      <li><b>Deadlines:</b> 31 October on paper or 31 January online. If it's late, <i>each</i> partner gets a £100 fine.</li>
+      <li><b>Other work counts separately.</b> If a partner also works as a sole trader and earns over the Making Tax Digital limit, that part still needs quarterly updates.</li>
+    </ul>
+    <div className="pt-box"><b>What TradeSolo does for you:</b> keeps one set of books, shows each partner's share and how much tax to keep back, and gives your accountant the spreadsheet (Money centre → Tax).</div>
+    <p className="small muted">This is a simple guide, not tax advice. Check with an accountant when you set up the partnership.</p>
+    <button className="btn primary wide" onClick={onClose}>Got it</button>
+  </Sheet>
+}
+
 function PartnershipCard() {
   const s = useSettings()
   const p = s.partnership_raw || list('settings')[0]?.data?.partnership || {}
@@ -202,14 +222,16 @@ function PartnershipCard() {
   const pickPhone = n => { try { localStorage.setItem(P + 'me', n) } catch { } setPhone(n); setS({}) }
   const a = (p.a || '').trim() || 'Partner 1', b = (p.b || '').trim() || 'Partner 2'
   const split = p.split === '' || p.split == null ? 50 : Number(p.split)
+  const [info, setInfo] = useState(false)
   return (
     <section className="card">
       <div className="card-head"><h2>Just me, or a partnership?</h2></div>
       <div className="seg" style={{ marginBottom: 10 }}>
         <button className={!isP ? 'on' : ''} onClick={() => setS({ mode: 'solo' })}>Just me</button>
-        <button className={isP ? 'on' : ''} onClick={() => setS({ mode: 'partnership', partnership: { a: p.a || s.myName || '', b: p.b || '', split: p.split ?? 50, bank: p.bank || '' } })}>Partnership</button>
+        <button className={isP ? 'on' : ''} onClick={() => { if (!isP) setInfo(true); setS({ mode: 'partnership', partnership: { a: p.a || s.myName || '', b: p.b || '', split: p.split ?? 50, bank: p.bank || '' } }) }}>Partnership</button>
       </div>
       {!isP ? <p className="small muted" style={{ margin: 0 }}>Running it with someone else? Choose Partnership and the app keeps track of who paid what, whose job is whose, and who owes who.</p> : <>
+        <button className="pt-link" onClick={() => setInfo(true)}><Icon name="info" size={18} /> How tax works for a partnership</button>
         <div className="two">
           <Field label="Partner 1" value={p.a} placeholder="e.g. Pete" onChange={v => setP({ a: v })} />
           <Field label="Partner 2" value={p.b} placeholder="e.g. Brian" onChange={v => setP({ b: v })} />
@@ -225,6 +247,7 @@ function PartnershipCard() {
         <div className="chips">{[p.a, p.b].filter(Boolean).map(n => <button key={n} className={'chip' + (phone === n ? ' on' : '')} onClick={() => pickPhone(n)}>{n}</button>)}</div>
         <p className="small muted" style={{ marginBottom: 0 }}>{pi.on ? `Payments you add on this phone are marked as paid by ${pi.phone || a} unless you change them. ` : 'Put in both names to switch it on. '}To share jobs and money between your two phones, both sign in under Cloud backup below, then tap Invite.</p>
       </>}
+      {info && <PartnershipTaxInfo onClose={() => setInfo(false)} />}
     </section>
   )
 }

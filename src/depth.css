@@ -252,3 +252,8 @@ input[type=range] { accent-color: #ff8a2b; width: 100%; }
 .ms-sums div { display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 12px; background: #eaf7ef; font-size: 14px; }
 .ms-sums span { color: var(--muted); font-weight: 700; } .ms-sums b { color: #13804c; }
 .ms-photo { margin-bottom: 10px; } .ms-photo img { width: 100%; border-radius: 14px; display: block; margin-bottom: 4px; }
+/* Partnership tax info */
+.pt-info { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 9px; font-size: 14.5px; line-height: 1.4; }
+.pt-info b { font-weight: 900; }
+.pt-box { padding: 12px 14px; border-radius: 16px; background: #eaf7ef; font-size: 14px; line-height: 1.4; margin-bottom: 8px; }
+.pt-link { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; font: inherit; font-weight: 800; font-size: 14px; color: #8a4a0a; padding: 10px 12px; margin-bottom: 12px; border-radius: 14px; cursor: pointer; background: #fff3e6; box-shadow: inset 0 0 0 1.5px #ffd2ad; text-align: left; }
