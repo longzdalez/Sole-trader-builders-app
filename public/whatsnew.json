@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-16-01",
+    "title": "Folders for job documents",
+    "items": [
+      {
+        "title": "Tidy documents",
+        "text": "Job documents now sit in folders: Calculations, Drawings, Quotes and Invoices. Tap New folder to add your own, like Certificates or Building control."
+      },
+      {
+        "title": "Sorted for you",
+        "text": "New files go into the folder that fits their name, and quotes and invoices made in TradeSolo show in their folders too. Hold a document to move it to another folder."
+      }
+    ]
+  },
+  {
     "id": "2026-12-15-03",
     "title": "Partnerships and tax",
     "items": [
