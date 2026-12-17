@@ -281,3 +281,12 @@ input[type=range] { accent-color: #ff8a2b; width: 100%; }
 .sup-faq summary::after { content: '+'; color: var(--muted); font-weight: 900; }
 .sup-faq[open] summary::after { content: '−'; }
 .sup-faq p { margin: 6px 0 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+/* Home header: logo + buttons on top, business name and date on their own full-width line */
+.home-hero .hh-top .logo-text { display: none; }
+.home-hero .hh-top .logo-home { margin-right: auto; }
+.hh-brand { max-width: 720px; margin: 8px auto 0; position: relative; }
+.hh-name { font-size: clamp(22px, 6.6vw, 30px); font-weight: 900; line-height: 1.1; color: #fff; letter-spacing: -.3px; text-shadow: 0 2px 0 rgba(0, 0, 0, .12), 0 6px 14px rgba(0, 0, 0, .18); overflow-wrap: anywhere; }
+.hh-name b { color: #ffd9b8; }
+.hh-date { font-size: 14px; font-weight: 800; color: #d6efe1; margin-top: 2px; }
+.home-hero .hh-brand + .hh-row { justify-content: flex-start; max-width: 720px; margin: 0 auto; }
+.home-hero .hh-brand + .hh-row .hh-greet { font-size: 16px !important; margin: 6px 0 0; opacity: .95; text-align: left; width: 100%; }

@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-17-03",
+    "title": "Clearer home page",
+    "items": [
+      {
+        "title": "Your business name in full",
+        "text": "Your business name and today's date now sit on their own line at the top of the home page, so nothing gets cut off by the buttons."
+      }
+    ]
+  },
+  {
     "id": "2026-12-17-02",
     "title": "Help & support",
     "items": [

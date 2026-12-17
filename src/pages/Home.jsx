@@ -1,4 +1,5 @@
 import { TradeToolsCard } from './Tools'
+import { useBrand } from '../brand'
 import { WriteMessageSheet, aiPossible } from '../WriteMessage'
 import { newEstimate } from './Tools'
 import { openFeedback } from '../feedback'
@@ -274,6 +275,16 @@ function AiCard() {
   </section>
 }
 
+// The business name and today's date get their own full-width line under the buttons, so nothing is cut off
+function HeroBrand() {
+  const { name } = useBrand()
+  const words = name.split(/\s+/), first = words.length > 1 ? words.slice(0, -1).join(' ') : name, last = words.length > 1 ? words[words.length - 1] : ''
+  return <div className="hh-brand">
+    <div className="hh-name">{first}{last && <> <b>{last}</b></>}</div>
+    <div className="hh-date">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+  </div>
+}
+
 export default function Home() {
   const jobs = useList('job', r => r.data.status !== 'finished', sortJobs)
   const allJobs = useList('job')
@@ -341,6 +352,7 @@ export default function Home() {
             {cloudEnabled && st.signedIn && <span className={'sync-dot ' + (st.signedIn && !st.error ? 'ok' : 'bad')} />}
             <Icon name="settings" size={20} /></button>
         </div>
+        <HeroBrand />
         <div className="hh-row">
           <div className="hh-greet">{greeting()}{(settings.myName || '').trim() ? `, ${settings.myName.trim()}` : ''}</div>
         </div>
