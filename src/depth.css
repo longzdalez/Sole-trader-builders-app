@@ -331,3 +331,4 @@ input[type=range] { accent-color: #ff8a2b; width: 100%; }
 .ask-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .ask-input { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; }
 .ask-input textarea { flex: 1; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 16px; border: 0; box-shadow: inset 0 2px 5px rgba(14, 74, 51, .1), 0 0 0 1.5px var(--line); resize: none; }
+.rc-count { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; } .rc-count > span { font-weight: 800; font-size: 13.5px; margin-right: 2px; } .rc-count input { width: 72px; font: inherit; font-weight: 700; padding: 7px 10px; border-radius: 99px; border: 0; box-shadow: inset 0 0 0 1.5px var(--line); }

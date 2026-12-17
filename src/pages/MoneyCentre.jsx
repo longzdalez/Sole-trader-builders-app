@@ -481,8 +481,14 @@ function RecentSheet({ items, t, onOpen, onClose }) {
   const ins = rows.filter(r => r.kind === 'income').reduce((s, r) => s + r.amount, 0)
   const outs = rows.filter(r => r.kind === 'expense').reduce((s, r) => s + r.amount, 0)
   let running = t.profit
-  return <Sheet open onClose={onClose} title={`Last ${Math.min(n, all.length)} entered`}>
+  const [custom, setCustom] = useState('')
+  return <Sheet open onClose={onClose} title={n >= all.length ? `All ${all.length} entered` : `Last ${n} entered`}>
     <p className="small muted" style={{ marginTop: 0 }}>Newest first, by when you typed them in. Each line shows your profit straight after it went in, so you can spot where the totals jumped.</p>
+    <div className="rc-count"><span>Go back</span>
+      {[10, 25, 50, 100].map(k => <button key={k} className={'chip' + (n === k ? ' on' : '')} onClick={() => setN(k)}>{k}</button>)}
+      <button className={'chip' + (n >= all.length && ![10, 25, 50, 100].includes(n) ? ' on' : '')} onClick={() => setN(all.length || 10)}>All</button>
+      <input inputMode="numeric" placeholder="Other" value={custom} onChange={e => { const v = e.target.value.replace(/\D/g, ''); setCustom(v); if (+v > 0) setN(+v) }} />
+    </div>
     <div className="rc-sum">
       <div><span>Profit before these</span><b>{money(t.profit - ins + outs)}</b></div>
       <div><span>Profit now</span><b>{money(t.profit)}</b></div>
@@ -497,7 +503,7 @@ function RecentSheet({ items, t, onOpen, onClose }) {
         <div className="rc-after">Profit after this: <b>{money(after)}</b></div>
       </div>
     })}</div>
-    {all.length > n && <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => setN(x => x + 20)}>Show 20 more</button>}
+    {all.length > n && <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => setN(x => x + 20)}>Show 20 more ({all.length - n} older)</button>}
   </Sheet>
 }
 
@@ -533,7 +539,7 @@ export default function MoneyCentre() {
       <TopBar title="Money centre" sub="All your money in one place" onBack={() => back('/')} right={<button className="icon-btn" onClick={() => setSearch(true)} aria-label="Search payments"><Icon name="search" size={24} /></button>} />
       <main className="content">
         <CheckChangesCard />
-        <button className="rc-entry" onClick={() => setRecent(true)}><Icon name="clock" size={18} /> Last 10 entered <Icon name="right" size={16} /></button>
+        <button className="rc-entry" onClick={() => setRecent(true)}><Icon name="clock" size={18} /> Last entered: check your recent entries <Icon name="right" size={16} /></button>
         <div className="seg mc-tabs">
           {[['home', 'Money'], ['jobs', 'Jobs'], ['tax', 'Tax']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); window.scrollTo(0, 0) }}>{l}</button>)}
         </div>
