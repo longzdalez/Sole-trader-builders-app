@@ -43,7 +43,7 @@ export function allItems(owners) {
     let kind = d.dir === 'in' ? 'income' : 'expense'
     if (d.cat === 'transfer') kind = 'transfer'
     else if (d.dir === 'out' && d.cat === 'wages' && (d.drawing || owners.includes(d.person))) kind = 'drawing'
-    out.push({ key: r.id, id: r.id, src: 'money', kind, amount: a, date: d.date || '', desc: d.desc || '', cat: d.cat, payer: payerFor(d, owners), to: d.person || '', job: r.job_id, jobName: jobs[r.job_id] || '', against: d.against || '', from: d.dir === 'in' ? (d.person || clients[r.job_id] || '') : '', receipt: !!d.receipt, vtype: d.vtype || '', vat: num(d.vat), cis: d.cat === 'contractor' && num(d.cisRate) ? Math.round(num(d.cisLabour || d.amount) * num(d.cisRate)) / 100 : 0 })
+    out.push({ key: r.id, id: r.id, src: 'money', kind, amount: a, date: d.date || '', desc: d.desc || '', cat: d.cat, payer: payerFor(d, owners), to: d.person || '', job: r.job_id, jobName: jobs[r.job_id] || '', against: d.against || '', from: d.dir === 'in' ? (d.person || clients[r.job_id] || '') : '', receipt: !!d.receipt, vtype: d.vtype || '', vat: num(d.vat), checked: d.checked || '', oddOk: d.oddOk || '', scanCheck: !!d.scanCheck, created: d.created || '', cis: d.cat === 'contractor' && num(d.cisRate) ? Math.round(num(d.cisLabour || d.amount) * num(d.cisRate)) / 100 : 0 })
   })
   list('genpay').forEach(r => {
     const d = r.data, a = num(d.amount)

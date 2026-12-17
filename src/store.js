@@ -74,6 +74,7 @@ export function put(kind, data, opts = {}) {
     updated_at: new Date().toISOString(),
   }
   if (!rec.data.created) rec.data.created = prev?.data?.created || new Date().toISOString()
+  logHistory(rec, prev)
   stampForPartner(rec, prev, opts.query)
   records[id] = rec
   pending[id] = true
@@ -201,9 +202,28 @@ const LS_HELD = P + 'held_changes', LS_HELD_SINCE = P + 'held_since'
 let held = (() => { try { return JSON.parse(localStorage.getItem(LS_HELD) || '{}') || {} } catch { return {} } })()
 function saveHeld() { try { localStorage.setItem(LS_HELD, JSON.stringify(held)) } catch { } emit() }
 export const checkingPartner = () => team.members.length > 1
-const strip = d => { const { _by, _prev, _query, _byAt, ...rest } = d || {}; return rest }
+const strip = d => { const { _by, _prev, _query, _byAt, _hist, ...rest } = d || {}; return rest }
+
+// ---- change history on payments: what changed, from what to what, and when (last 20 changes) ----
+const HIST_FIELDS = ['amount', 'date', 'desc', 'dir', 'cat', 'person', 'payer', 'vat']
+function diffMoney(prev, rec) {
+  const ch = {}
+  HIST_FIELDS.forEach(f => { const a = prev.data?.[f] ?? '', b = rec.data?.[f] ?? ''; if (String(a) !== String(b)) ch[f] = [a, b] })
+  if ((prev.job_id || null) !== (rec.job_id || null)) ch.job = [prev.job_id || '', rec.job_id || '']
+  return ch
+}
+function logHistory(rec, prev) {
+  if (rec.kind !== 'money' || !prev || prev.deleted) return
+  if (!rec.data._hist && prev.data?._hist) rec.data._hist = prev.data._hist
+  const ch = diffMoney(prev, rec)
+  if (!Object.keys(ch).length) return
+  rec.data._hist = [...(prev.data?._hist || []), { at: new Date().toISOString(), by: userId || '', ch }].slice(-20)
+}
+
 function stampForPartner(rec, prev, query) {
   if (!checkingPartner() || !CHECK_KINDS.has(rec.kind)) return
+  // Ticking "checked" or "looks right" isn't a money change, so it doesn't go to your partner to confirm
+  if (rec.kind === 'money' && prev && !prev.deleted && !rec.deleted && !query && !Object.keys(diffMoney(prev, rec)).length) return
   rec.data._by = userId
   rec.data._byAt = new Date().toISOString()
   rec.data._prev = prev ? { data: strip(prev.data), deleted: !!prev.deleted, job_id: prev.job_id ?? null } : null

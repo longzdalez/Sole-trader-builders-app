@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { put, update, remove, list, useList } from '../store'
 import { TopBar, Icon } from '../ui'
 import { back, nav } from '../router'
-import { money, shortDate } from '../util'
+import { money, shortDate, today } from '../util'
 import { pickFile } from '../files'
 import { useSettings } from './Settings'
 import { allItems, taxYear } from '../ledger'
@@ -92,6 +92,10 @@ export default function BankCheck() {
   const notTax = inYr.filter(l => l.data.status === 'personal' || l.data.status === 'transfer')
   const likely = toCheck.filter(l => hintFor(l.data).tone !== 'no')
   const missIn = likely.filter(l => l.data.amount > 0), missOut = likely.filter(l => l.data.amount < 0)
+  // Every app payment that matches a statement line can be ticked as checked in one go
+  const matchedIds = [...new Set(Object.values(matches).map(m => m?.id).filter(Boolean)), ...inYr.map(l => l.data.added_id).filter(Boolean)]
+  const unticked = matchedIds.filter(id => { const r = list('money').find(x => x.id === id); return r && !r.data.checked })
+  const tickAll = () => { unticked.forEach(id => update(id, { checked: today() })); setMsg(`Ticked ${unticked.length} payment${unticked.length === 1 ? '' : 's'} as checked against your bank. You'll see the ✓ in the Money centre.`) }
   const tidy = () => { obvious.forEach(l => update(l.id, { status: /own accounts/.test(hintFor(l.data).text) ? 'transfer' : 'personal' })); setMsg(`Marked ${obvious.length} as not for tax. You can undo any of them under Not for tax.`) }
   const sum = ls => ls.reduce((s, l) => s + Math.abs(l.data.amount), 0)
   const shown = tab === 'check' ? toCheck : tab === 'app' ? inApp : notTax
@@ -124,6 +128,7 @@ export default function BankCheck() {
             <p className="small">Monzo: Account → Statement → CSV. Starling: Account → Statements → CSV. Most others: online banking on a computer → Statements → Export/Download → CSV.</p>
           </details>
           {msg && <p className="bk-msg">{msg}</p>}
+          {unticked.length > 0 && <button className="btn ghost wide" style={{ marginBottom: 12 }} onClick={tickAll}>✓ Tick {unticked.length} matching payment{unticked.length === 1 ? '' : 's'} as checked</button>}
         </section>
 
         <div className="month-pick">

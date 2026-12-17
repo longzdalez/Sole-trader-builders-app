@@ -19,6 +19,7 @@ import { whatsApp, shareText, shareOrDownload } from '../files'
 import { allItems, tally, settle, lockedUntil, isLocked, lockMsg, taxYear } from '../ledger'
 import { moveOpeningToPayments } from '../catchup'
 import { jobStatus } from '../jobs'
+import { oddities } from '../checks'
 import { PartnerHero, OwedBetween } from '../PartnerMoney'
 
 import QuickMoney, { SavedToast } from '../QuickMoney'
@@ -236,7 +237,7 @@ function ListRow({ it, onOpen }) {
   return (
     <button className={'ml-row' + (isLocked(it.date) ? ' locked' : '')} onClick={() => onOpen(it)}>
       <span className="ml-date">{shortDate(it.date)}</span>
-      <span className="ml-text"><b>{title}</b><span>{[title === what ? '' : what, it.jobName].filter(Boolean).join(' · ')}{needsReceipt(it) ? ' · no receipt' : ''}</span></span>
+      <span className="ml-text"><b>{title}{it.checked ? <span className="ml-ok" title="Checked against your bank"> ✓</span> : ''}</b><span>{[title === what ? '' : what, it.jobName].filter(Boolean).join(' · ')}{needsReceipt(it) ? ' · no receipt' : ''}</span></span>
       <span className={'ml-amt ' + (it.kind === 'income' ? 'pos' : it.kind === 'expense' ? 'neg' : '')}>{sign}{money(it.amount)}</span>
     </button>
   )
@@ -507,6 +508,114 @@ function RecentSheet({ items, t, onOpen, onClose }) {
   </Sheet>
 }
 
+// ---------- Checking your money: transactions list, "looks odd?" and checked-against-bank ticks ----------
+const tick = (it, on) => it.src === 'money' && update(it.id, { checked: on ? today() : null })
+function TickRow({ it, onOpen }) {
+  const can = it.src === 'money'
+  return <div className="tx-row">
+    <button className={'tx-tick' + (it.checked ? ' on' : '')} disabled={!can} onClick={() => tick(it, !it.checked)} aria-label={it.checked ? 'Checked. Tap to untick' : 'Tick as checked against your bank'}>{it.checked ? '✓' : ''}</button>
+    <div className="tx-main"><ListRow it={it} onOpen={onOpen} /></div>
+  </div>
+}
+const ymdOf = d => ymd(d)
+function rangeOf(k, custom) {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth()
+  if (k === 'month') return [ymdOf(new Date(y, m, 1)), today()]
+  if (k === 'last') return [ymdOf(new Date(y, m - 1, 1)), ymdOf(new Date(y, m, 0))]
+  if (k === 'quarter') { const q = Math.floor(m / 3) * 3; return [ymdOf(new Date(y, q, 1)), today()] }
+  if (k === 'tax') { const t = taxYear(); return [t.from, t.to] }
+  if (k === 'custom') return [custom.from || '0000', custom.to || '9999']
+  return ['0000', '9999']
+}
+const TYPES = [['all', 'Everything'], ['in', 'Money in'], ['out', 'Money out'], ['self', 'Paid to yourself'], ['between', 'Between accounts']]
+const typeOk = (it, t) => t === 'all' || (t === 'in' && it.kind === 'income') || (t === 'out' && it.kind === 'expense') || (t === 'self' && it.kind === 'drawing') || (t === 'between' && it.kind === 'transfer')
+function csvOf(rows) {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`
+  const head = ['Date', 'Description', 'Type', 'Category', 'Job', 'Money in', 'Money out', 'Checked']
+  const lines = rows.map(it => [it.date, it.desc, it.kind === 'income' ? 'Money in' : it.kind === 'expense' ? 'Money out' : it.kind === 'drawing' ? 'Paid to yourself' : 'Between accounts', CAT[it.cat] || it.cat || '', it.jobName, it.kind === 'income' ? it.amount.toFixed(2) : '', it.kind === 'expense' || it.kind === 'drawing' ? it.amount.toFixed(2) : '', it.checked ? 'Yes' : ''].map(q).join(','))
+  return [head.map(q).join(','), ...lines].join('\n')
+}
+export function TransactionsSheet({ items, start = {}, onOpen, onClose }) {
+  const [range, setRange] = useState(start.range || 'tax')
+  const [custom, setCustom] = useState({ from: '', to: '' })
+  const [type, setType] = useState('all')
+  const [checked, setChecked] = useState(start.checked || 'all')
+  const [group, setGroup] = useState('none')
+  const [shown, setShown] = useState(80)
+  const [from, to] = rangeOf(range, custom)
+  const rows = items.filter(it => it.src !== 'opening' && (it.date || '0000') >= from && (it.date || '0000') <= to && typeOk(it, type) &&
+    (checked === 'all' || (checked === 'yes' ? it.checked : it.src === 'money' && !it.checked)))
+  const sum = k => rows.filter(it => k(it)).reduce((s, it) => s + it.amount, 0)
+  const tin = sum(it => it.kind === 'income'), tout = sum(it => it.kind === 'expense'), tself = sum(it => it.kind === 'drawing')
+  const groups = group === 'none' ? [['', rows]] : Object.entries(rows.reduce((g, it) => {
+    const k = group === 'job' ? (it.jobName || 'No job') : (it.kind === 'income' ? (it.from || 'Money in (no name)') : (it.desc || CAT[it.cat] || 'Other'))
+    ;(g[k] ||= []).push(it); return g
+  }, {})).sort((a, b) => b[1].reduce((s, i) => s + i.amount, 0) - a[1].reduce((s, i) => s + i.amount, 0))
+  const share = () => shareOrDownload(new File([csvOf(rows)], `TradeSolo transactions ${from === '0000' ? 'all' : from + ' to ' + to}.csv`, { type: 'text/csv' }), 'TradeSolo transactions')
+  let left = shown
+  return <Sheet open onClose={onClose} title="Transactions">
+    <div className="tx-filters">
+      <div className="tx-chips">{[['month', 'This month'], ['last', 'Last month'], ['quarter', 'This quarter'], ['tax', 'Tax year'], ['all', 'All'], ['custom', 'Pick dates']].map(([k, l]) => <button key={k} className={'chip' + (range === k ? ' on' : '')} onClick={() => setRange(k)}>{l}</button>)}</div>
+      {range === 'custom' && <div className="two"><label className="field"><span>From</span><input type="date" value={custom.from} onChange={e => setCustom({ ...custom, from: e.target.value })} /></label><label className="field"><span>To</span><input type="date" value={custom.to} onChange={e => setCustom({ ...custom, to: e.target.value })} /></label></div>}
+      <div className="tx-selects">
+        <select value={type} onChange={e => setType(e.target.value)}>{TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <select value={checked} onChange={e => setChecked(e.target.value)}><option value="all">Checked or not</option><option value="no">Not checked yet</option><option value="yes">Checked</option></select>
+        <select value={group} onChange={e => setGroup(e.target.value)}><option value="none">Newest first</option><option value="job">Group by job</option><option value="who">Group by who / shop</option></select>
+      </div>
+    </div>
+    <p className="small muted" style={{ margin: '0 0 8px' }}>Tap the box to tick a payment once you've matched it with your bank statement.</p>
+    {!rows.length && <p className="small">Nothing matches these filters.</p>}
+    {groups.map(([g, list]) => {
+      if (left <= 0) return null
+      const part = list.slice(0, left); left -= part.length
+      return <div key={g || 'all'}>
+        {g && <div className="tx-group"><b>{g}</b><span>{list.length} · {money(list.reduce((s, i) => s + (i.kind === 'income' ? i.amount : -i.amount), 0))}</span></div>}
+        {part.map(it => <TickRow key={it.key} it={it} onOpen={x => { onClose(); onOpen(x) }} />)}
+      </div>
+    })}
+    {rows.length > shown && <button className="btn ghost wide" style={{ marginTop: 8 }} onClick={() => setShown(x => x + 100)}>Show more ({rows.length - shown} left)</button>}
+    <div className="tx-totals">
+      <div><span>{rows.length} payment{rows.length === 1 ? '' : 's'}</span><b>{rows.filter(r => r.checked).length} checked</b></div>
+      <div><span>Money in</span><b className="pos">+{money(tin)}</b></div>
+      <div><span>Money out</span><b className="neg">−{money(tout)}</b></div>
+      <div><span>Profit</span><b>{money(tin - tout)}</b></div>
+      {tself > 0 && <div><span>Paid to yourself</span><b>{money(tself)}</b></div>}
+    </div>
+    <button className="btn ghost wide" onClick={share} disabled={!rows.length}><Icon name="share" size={18} /> Share as a spreadsheet</button>
+  </Sheet>
+}
+function OddSheet({ items, onOpen, onClose }) {
+  const odd = oddities(items)
+  return <Sheet open onClose={onClose} title="Check these">
+    {!odd.length ? <p>✅ Nothing looks odd. Nice work.</p> : <>
+      <p className="small muted" style={{ marginTop: 0 }}>These might be mistakes. Open one to fix it, or tap <b>It's right</b> and it won't be flagged again.</p>
+      {odd.map(({ it, why, tone }) => <div key={it.key} className={'odd-item ' + tone}>
+        {why.map((w, i) => <p key={i} className="odd-why">{tone === 'info' ? '📸' : '⚠️'} {w}</p>)}
+        <ListRow it={it} onOpen={x => { onClose(); onOpen(x) }} />
+        <div className="odd-actions">
+          <button className="btn ghost small" onClick={() => update(it.id, { oddOk: today(), scanCheck: null })}>✓ It's right</button>
+          <button className="btn primary small" onClick={() => { onClose(); onOpen(it) }}>Open to fix</button>
+        </div>
+      </div>)}
+    </>}
+  </Sheet>
+}
+function CheckBar({ items, onTx, onRecent, onOdd }) {
+  const odd = oddities(items).length
+  const pays = items.filter(i => i.src === 'money'), done = pays.filter(i => i.checked).length
+  return <>
+    <div className="chkbar">
+      <button onClick={() => onTx()}><span>📋</span><b>Transactions</b><em>Dates, filters, totals</em></button>
+      <button onClick={onRecent}><span>🕘</span><b>Last entered</b><em>Your latest entries</em></button>
+      <button onClick={onOdd} className={odd ? 'warn' : ''}><span>{odd ? '⚠️' : '✅'}</span><b>Check these</b><em>{odd ? `${odd} look${odd === 1 ? 's' : ''} odd` : 'All look fine'}</em></button>
+    </div>
+    {pays.length > 0 && <button className="chk-progress" onClick={() => onTx({ checked: 'no', range: 'all' })}>
+      <span className="chk-bar"><i style={{ width: `${Math.round(done / pays.length * 100)}%` }} /></span>
+      <span><b>{done} of {pays.length}</b> checked against your bank{pays.length - done ? ` · ${pays.length - done} to check` : ' ✓'}</span>
+    </button>}
+  </>
+}
+
 export default function MoneyCentre() {
   const { settings, owners, items, t } = useCentre()
   const [tab, setTab] = useState('home')
@@ -514,6 +623,8 @@ export default function MoneyCentre() {
   const [saved, setSaved] = useState(null)
   const [search, setSearch] = useState(false)
   const [recent, setRecent] = useState(false)
+  const [tx, setTx] = useState(null)
+  const [odd, setOdd] = useState(false)
   // Open a payment: job payments open their job, repeat payments the cash flow page, everything else the £ form
   const onOpen = it => {
     if (it.src === 'genpay') return nav('/cashflow')
@@ -539,7 +650,7 @@ export default function MoneyCentre() {
       <TopBar title="Money centre" sub="All your money in one place" onBack={() => back('/')} right={<button className="icon-btn" onClick={() => setSearch(true)} aria-label="Search payments"><Icon name="search" size={24} /></button>} />
       <main className="content">
         <CheckChangesCard />
-        <button className="rc-entry" onClick={() => setRecent(true)}><Icon name="clock" size={18} /> Last entered: check your recent entries <Icon name="right" size={16} /></button>
+        <CheckBar items={items} onTx={(st = {}) => setTx(st)} onRecent={() => setRecent(true)} onOdd={() => setOdd(true)} />
         <div className="seg mc-tabs">
           {[['home', 'Money'], ['jobs', 'Jobs'], ['tax', 'Tax']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); window.scrollTo(0, 0) }}>{l}</button>)}
         </div>
@@ -550,6 +661,8 @@ export default function MoneyCentre() {
       {qm && <QuickMoney key={qm.id || JSON.stringify(qm.data || {})} start={qm} onClose={() => setQm(null)} onSaved={setSaved} />}
       <SavedToast saved={saved} onDone={() => setSaved(null)} />
       {search && <SearchSheet items={items} onOpen={onOpen} onClose={() => setSearch(false)} />}
+      {tx && <TransactionsSheet items={items} start={tx} onOpen={onOpen} onClose={() => setTx(null)} />}
+      {odd && <OddSheet items={items} onOpen={onOpen} onClose={() => setOdd(false)} />}
       {recent && <RecentSheet items={items} t={t} onOpen={onOpen} onClose={() => setRecent(false)} />}
     </div>
   )

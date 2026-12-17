@@ -54,6 +54,31 @@ function useLiveJobs() {
 }
 
 // start: { data } to pre-fill, { id, data, job_id } to change a saved payment, { file } to read a receipt, { catchup: true } for an earlier payment
+// When editing: tick it as checked against the bank, and see every change made to it
+const FIELD = { amount: 'Amount', date: 'Date', desc: 'Description', dir: 'In or out', cat: 'Type', person: 'Who', payer: 'Who paid', vat: 'VAT', job: 'Job' }
+function showVal(f, v) {
+  if (v === '' || v == null) return 'blank'
+  if (f === 'amount' || f === 'vat') return money(num(v))
+  if (f === 'date') return shortDate(v)
+  if (f === 'dir') return v === 'in' ? 'money in' : 'money out'
+  if (f === 'job') return list('job').find(j => j.id === v)?.data.name || 'a job'
+  return String(v)
+}
+function EntryChecks({ id, data = {} }) {
+  const [checked, setChecked] = useState(!!data.checked)
+  const [open, setOpen] = useState(false)
+  const hist = data._hist || []
+  const toggle = () => { const v = !checked; setChecked(v); put('money', { checked: v ? today() : null }, { id }) }
+  return <div className="qm-checks">
+    <button className={'qm-tick' + (checked ? ' on' : '')} onClick={toggle}><span>{checked ? '✓' : ''}</span>{checked ? 'Checked against your bank' : 'Tick when checked against your bank'}</button>
+    <button className="link-btn" onClick={() => setOpen(!open)}>{open ? 'Hide history' : `History (${hist.length ? hist.length + ' change' + (hist.length === 1 ? '' : 's') : 'no changes'})`}</button>
+    {open && <div className="qm-hist">
+      <div className="qm-hist-row"><b>{data.created ? new Date(data.created).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Before history was kept'}</b> · Added</div>
+      {hist.map((h, i) => <div key={i} className="qm-hist-row"><b>{new Date(h.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b> · {Object.entries(h.ch).map(([f, [a, b]]) => `${FIELD[f] || f} ${showVal(f, a)} → ${showVal(f, b)}`).join(', ')}</div>)}
+    </div>}
+  </div>
+}
+
 export default function QuickMoney({ start = {}, onClose, onSaved }) {
   const { me, owners, partnership } = useSettings()
   const two = !!partnership?.on
@@ -127,6 +152,9 @@ export default function QuickMoney({ start = {}, onClose, onSaved }) {
       if (num(d.vat)) data.vat = num(d.vat)
     }
     if (start.catchup || start.data?.catchup) data.catchup = true
+    // A total read off a receipt photo and saved as it was gets a "check the amount" reminder in the Money centre
+    if (!editing && d.receipt && /^Read /.test(read)) data.scanCheck = true
+    if (editing && start.data?.scanCheck && num(start.data.amount) !== amount) data.scanCheck = null
     const job_id = d.job === NO_JOB || isBetween ? null : d.job
     let id = start.id
     if (editing) put('money', { ...data, receipt: data.receipt || null, vat: data.vat || null }, { id: start.id, job_id })
@@ -204,6 +232,8 @@ export default function QuickMoney({ start = {}, onClose, onSaved }) {
       </>}
       {busy && picking && <p className="notice small qm-read">{busy}</p>}
       {read && <p className="notice small qm-read">{read}</p>}
+
+      {editing && <EntryChecks id={start.id} data={start.data} />}
 
       <div className={'qm-actions' + (editing ? ' edit' : '')}>
         {editing ? <button className="btn danger" onClick={del} aria-label="Delete this payment"><Icon name="trash" size={18} /> Delete</button>

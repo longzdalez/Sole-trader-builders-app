@@ -1,5 +1,27 @@
 [
   {
+    "id": "2026-12-17-08",
+    "title": "Check your money is right",
+    "items": [
+      {
+        "title": "Transactions",
+        "text": "Money centre → Transactions: pick any dates, filter by type, group by job or shop, and see the totals at the bottom. Share it as a spreadsheet."
+      },
+      {
+        "title": "Check these",
+        "text": "TradeSolo spots payments that look like mistakes: entered twice, far bigger than usual, the wrong way round, odd dates, or amounts read from a receipt photo. Fix them or tap It's right."
+      },
+      {
+        "title": "Ticked against your bank",
+        "text": "Tick each payment once it matches your bank statement and watch the progress bar fill. Bank check can tick every match in one go."
+      },
+      {
+        "title": "History on every payment",
+        "text": "Open a payment to see everything that's changed on it, like Amount £142 → £1,420, and when."
+      }
+    ]
+  },
+  {
     "id": "2026-12-17-07",
     "title": "Ask TradeSolo, and your last entries",
     "items": [
