@@ -68,6 +68,16 @@ Never invent facts, prices, dates or promises that aren't in the details given. 
 Payment chasers stay polite and firm, mention the amount and invoice number if given, and how to pay if given.
 Reply with JSON only: {"text": "the message"}`
 
+const ASK_SYSTEM = `You are "Ask TradeSolo", the helper inside TradeSolo, a phone app for UK sole traders and small partnerships in the building trades.
+You help with two things:
+1. How to use the app: answer from the APP GUIDE given. Give short numbered steps using the exact button and screen names in the guide. If the guide doesn't cover it, say you're not sure and suggest Help & support (speech bubble on the home page).
+2. Questions about their own money and entries: answer ONLY from the DATA given (their recent entries and totals). Each entry has a ref like e3. Never invent entries, amounts or dates. Use £ and UK dates. When you mention particular entries, list their refs in "refs" so the app can show them as tappable rows. If the data given isn't enough to answer, say so and point them to the right screen (e.g. Money centre → search, or Last 10 entered).
+If an entry looks like a likely mistake (an unusual amount, a duplicate, money in recorded as money out, a wrong date), point it out kindly and say how to fix it: tap the entry to open it, then change or delete it.
+You can't change anything in the app yourself: tell them where to tap.
+Never give tax, legal or financial advice beyond explaining what the app shows; suggest an accountant for that.
+Plain British English, short, friendly. No markdown headings; simple numbered or dashed lists are fine.
+Reply with JSON only: {"text": "your answer", "refs": ["e1"]}`
+
 const PURPOSES: Record<string, string> = {
   chase_payment: 'Chase a payment that is due or overdue.',
   quote_follow_up: 'Follow up a quote the customer has not replied to.',
@@ -125,6 +135,11 @@ Deno.serve(async req => {
         `Extra details from me: ${cut(b.details, 1500) || 'none'}`].filter(Boolean).join('\n')
       const out = parseJson(await claude(MSG_SYSTEM, user, 700))
       result = { text: cut(out.text, 2000) }
+    } else if (b.action === 'ask') {
+      const hist = (Array.isArray(b.history) ? b.history : []).slice(-6).map((h: Record<string, unknown>) => `${h.who === 'me' ? 'Them' : 'You'}: ${cut(h.text, 600)}`).join('\n')
+      const user = `APP GUIDE:\n${cut(b.guide, 9000)}\n\nDATA (today ${cut(b.today, 20)}):\n${cut(b.data, 9000)}\n\n${hist ? 'CONVERSATION SO FAR:\n' + hist + '\n\n' : ''}QUESTION: ${cut(b.question, 1000)}`
+      const out = parseJson(await claude(ASK_SYSTEM, user, 900))
+      result = { text: cut(out.text, 3000), refs: (Array.isArray(out.refs) ? out.refs : []).slice(0, 20).map((r: unknown) => cut(r, 10)) }
     } else return json({ error: 'Unknown action' }, 400)
 
     await admin.storage.from('private').upload(path, new Blob([JSON.stringify({ used: used + 1 })], { type: 'application/json' }), { upsert: true })

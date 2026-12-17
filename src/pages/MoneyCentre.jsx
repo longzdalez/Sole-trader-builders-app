@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { CheckChangesCard } from './CheckChanges'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { put, update, remove, useVersion, list } from '../store'
+import { put, update, remove, useVersion, list, get } from '../store'
 import { Icon, Sheet, TopBar, confirmDelete } from '../ui'
 import { money, num, today, shortDate, niceDate, parseYmd, ymd, MONTHS } from '../util'
 import { nav, back } from '../router'
@@ -465,12 +465,49 @@ function SearchSheet({ items, onOpen, onClose }) {
   </Sheet>
 }
 
+// The payments you entered most recently (by when they were typed in, not the payment date),
+// with the totals before them and after each one, so a wrong entry is easy to spot.
+export function recentEntries(items) {
+  const seen = new Set()
+  return items.filter(it => (it.src === 'money' || it.src === 'iou') && !seen.has(it.id) && seen.add(it.id))
+    .map(it => { const r = get(it.id); return { ...it, enteredAt: r?.updated_at || r?.data?.created || '', edited: !!(r?.data?.created && r.updated_at && r.updated_at.slice(0, 16) !== r.data.created.slice(0, 16)) } })
+    .sort((a, b) => b.enteredAt.localeCompare(a.enteredAt))
+}
+const effect = it => it.kind === 'income' ? it.amount : it.kind === 'expense' ? -it.amount : 0
+const whenText = iso => iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+function RecentSheet({ items, t, onOpen, onClose }) {
+  const [n, setN] = useState(10)
+  const all = recentEntries(items), rows = all.slice(0, n)
+  const ins = rows.filter(r => r.kind === 'income').reduce((s, r) => s + r.amount, 0)
+  const outs = rows.filter(r => r.kind === 'expense').reduce((s, r) => s + r.amount, 0)
+  let running = t.profit
+  return <Sheet open onClose={onClose} title={`Last ${Math.min(n, all.length)} entered`}>
+    <p className="small muted" style={{ marginTop: 0 }}>Newest first, by when you typed them in. Each line shows your profit straight after it went in, so you can spot where the totals jumped.</p>
+    <div className="rc-sum">
+      <div><span>Profit before these</span><b>{money(t.profit - ins + outs)}</b></div>
+      <div><span>Profit now</span><b>{money(t.profit)}</b></div>
+      <div><span>Money in from these</span><b className="pos">+{money(ins)}</b></div>
+      <div><span>Money out from these</span><b className="neg">−{money(outs)}</b></div>
+    </div>
+    <div className="ml-list">{rows.map(it => {
+      const after = running; running -= effect(it)
+      return <div key={it.key} className="rc-item">
+        <div className="rc-when">{whenText(it.enteredAt)}{it.edited ? ' · edited' : ''}</div>
+        <ListRow it={it} onOpen={x => { onClose(); onOpen(x) }} />
+        <div className="rc-after">Profit after this: <b>{money(after)}</b></div>
+      </div>
+    })}</div>
+    {all.length > n && <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={() => setN(x => x + 20)}>Show 20 more</button>}
+  </Sheet>
+}
+
 export default function MoneyCentre() {
   const { settings, owners, items, t } = useCentre()
   const [tab, setTab] = useState('home')
   const [qm, setQm] = useState(null)
   const [saved, setSaved] = useState(null)
   const [search, setSearch] = useState(false)
+  const [recent, setRecent] = useState(false)
   // Open a payment: job payments open their job, repeat payments the cash flow page, everything else the £ form
   const onOpen = it => {
     if (it.src === 'genpay') return nav('/cashflow')
@@ -482,12 +519,21 @@ export default function MoneyCentre() {
     const fits = r.data.dir === 'in' || ['transfer', 'materials', 'contractor', 'vehicle', 'other'].includes(r.data.cat)
     if (r.job_id && (!fits || num(r.data.cisRate))) return nav(`/job/${r.job_id}/money`)
     setQm({ id: r.id, data: r.data, job_id: r.job_id })
-  }
+  }  // Opened from Ask TradeSolo with ?open=<id>: open that payment straight away
+  useEffect(() => {
+    const id = new URLSearchParams(location.hash.split('?')[1] || '').get('open')
+    if (!id) return
+    history.replaceState(null, '', location.pathname + location.search + '#/money')
+    const it = items.find(x => x.id === id)
+    if (it) setTimeout(() => onOpen(it), 200)
+  }, [])
+
   return (
     <div className="page">
       <TopBar title="Money centre" sub="All your money in one place" onBack={() => back('/')} right={<button className="icon-btn" onClick={() => setSearch(true)} aria-label="Search payments"><Icon name="search" size={24} /></button>} />
       <main className="content">
         <CheckChangesCard />
+        <button className="rc-entry" onClick={() => setRecent(true)}><Icon name="clock" size={18} /> Last 10 entered <Icon name="right" size={16} /></button>
         <div className="seg mc-tabs">
           {[['home', 'Money'], ['jobs', 'Jobs'], ['tax', 'Tax']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); window.scrollTo(0, 0) }}>{l}</button>)}
         </div>
@@ -498,6 +544,7 @@ export default function MoneyCentre() {
       {qm && <QuickMoney key={qm.id || JSON.stringify(qm.data || {})} start={qm} onClose={() => setQm(null)} onSaved={setSaved} />}
       <SavedToast saved={saved} onDone={() => setSaved(null)} />
       {search && <SearchSheet items={items} onOpen={onOpen} onClose={() => setSearch(false)} />}
+      {recent && <RecentSheet items={items} t={t} onOpen={onOpen} onClose={() => setRecent(false)} />}
     </div>
   )
 }

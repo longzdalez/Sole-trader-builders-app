@@ -1,4 +1,5 @@
 import { TradeToolsCard } from './Tools'
+import { AskSheet } from '../AskTradeSolo'
 import { CheckChangesCard } from './CheckChanges'
 import { useBrand } from '../brand'
 import { WriteMessageSheet, aiPossible } from '../WriteMessage'
@@ -265,6 +266,8 @@ function GettingStarted({ done, onDone }) {
 // AI helpers, front and centre: Talk a quote (opens a new Price a job ready to talk) and Write a message
 function AiCard() {
   const [write, setWrite] = useState(false)
+  const [ask, setAsk] = useState(false)
+  const settings = useSettings()
   if (!aiPossible()) return null
   return <section className="card ai-home">
     <div className="card-head"><h2><span className="ai-spark">✦</span> AI helper</h2></div>
@@ -273,6 +276,8 @@ function AiCard() {
       <button className="ai-home-btn" onClick={() => setWrite(true)}><span className="ai-spark">✦</span><b>Write a message</b><span>Chasers, updates, running late…</span></button>
     </div>
     {write && <WriteMessageSheet onClose={() => setWrite(false)} preset={{ purpose: 'custom' }} />}
+    <button className="ai-ask-btn" onClick={() => setAsk(true)}><span className="ai-spark">✦</span><span><b>Ask TradeSolo</b><span>How do I…? Check my money, find a wrong entry</span></span></button>
+    {ask && <AskSheet owners={settings.owners} onClose={() => setAsk(false)} />}
   </section>
 }
 

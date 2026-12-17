@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-17-07",
+    "title": "Ask TradeSolo, and your last entries",
+    "items": [
+      {
+        "title": "✦ Ask TradeSolo",
+        "text": "New on the AI helper: ask how to do anything in the app, or about your money, like \"Show me the last 10 things I entered\" or \"Does anything look wrong?\". Tap any payment it mentions to open and fix it."
+      },
+      {
+        "title": "Last 10 entered",
+        "text": "In the Money centre, tap Last 10 entered to see what you typed in most recently, with your profit after each one, so a wrong entry is easy to spot."
+      }
+    ]
+  },
+  {
     "id": "2026-12-17-06",
     "title": "Check your partner's money changes",
     "items": [

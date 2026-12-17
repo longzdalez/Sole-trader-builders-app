@@ -5,7 +5,7 @@ import { back } from '../router'
 import { useState } from 'react'
 import WhatsNew from '../WhatsNew'
 
-const TOPICS = [
+export const TOPICS = [
   { t: 'Make it yours', s: ['Open Settings (the cog at the top of the home page).', 'Under Your business, type your business name and your own name. The logo shows your initials.', 'Under Colours, pick a theme, choose your own two colours, or tap Surprise me.', 'When you\'re done, tap Done on the Make the app yours and How to use the app boxes on the home page. To get them back, tap the ? button at the top of the home page.'] },
   { t: 'Start a new job', s: ['On the home page, tap New job.', 'Type the job name and client details, then Save.', 'Tap the job to open it. Everything for that job lives inside it.'] },
   { t: 'Inside a job', s: ['Use the buttons along the top: Materials, Money, Schedule, Invoices, Photos, Hours and more.', 'The Overview shows what the job is worth and what has been paid.', 'When the job is done, set it to Finished and it moves to the Finished jobs folder.'] },
