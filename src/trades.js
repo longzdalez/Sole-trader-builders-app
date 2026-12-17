@@ -198,7 +198,7 @@ const plasterer = {
 // ---------------- Carpenter / joiner ----------------
 const carpenter = {
   id: 'carpenter', trade: 'Carpenter', appName: 'Joiner', defaultName: 'My Joinery', prefix: 'cp_', idb: 'cp',
-  theme: { k: 'oak', l: 'Oak & cream', main: '#6e4a2c', accent: '#e8b765' },
+  theme: { k: 'oak', l: 'Burgundy & pine', main: '#6d2340', accent: '#f0b35a' },
   glyph: 'square', pattern: 'grain',
   folderIdeas: 'e.g. First fix, Second fix, Kitchen',
   merchants: merchants(['screwfix', 'toolstation', 'wickes', 'bq', 'google']),
