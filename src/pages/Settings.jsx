@@ -423,6 +423,11 @@ export default function Settings() {
           <Icon name="right" size={20} />
         </button>
         <button className="card bk-entry fb-entry" onClick={openFeedback}><span className="q-ic orange"><Icon name="chat" size={24} /></span><span><b>Send feedback</b><br /><span className="small muted">Found a problem or have an idea? Tell us.</span></span><Icon name="right" size={20} /></button>
+        <div className="legal-links">
+          <a href="./terms.html" target="_blank" rel="noopener">Terms of service</a>
+          <a href="./terms.html#rights" target="_blank" rel="noopener">Your consumer rights</a>
+          <a href="./privacy.html" target="_blank" rel="noopener">Privacy policy</a>
+        </div>
         <section className="card">
           <div className="card-head"><h2>Put the app on your home screen</h2></div>
           <ol className="small steps">
