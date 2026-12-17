@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-17-04",
+    "title": "Green & orange as standard",
+    "items": [
+      {
+        "title": "New default colours",
+        "text": "TradeSolo now starts in green, orange and white for every trade. Want your trade's own colours or something else? Settings → Colours."
+      }
+    ]
+  },
+  {
     "id": "2026-12-17-03",
     "title": "Clearer home page",
     "items": [

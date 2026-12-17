@@ -118,7 +118,7 @@ function paintSheets() {
   if (meta) meta.setAttribute('content', tc('#2f7a57'))
 }
 
-// Colours are kept for each trade: your own pick for that trade, or the trade's own colours.
+// Colours are kept for each trade: your own pick for that trade, or else the green & orange default.
 // (THEME_KEY is the builders app's colours from before there were trades.)
 const THEMES_KEY = P + 'themes'
 const readMap = () => { try { return JSON.parse(localStorage.getItem(THEMES_KEY) || '{}') || {} } catch { return {} } }
@@ -126,8 +126,11 @@ export function getTheme() {
   const tr = activeTrade(), mine = readMap()[tr.id]
   if (mine?.main && mine?.accent) return mine
   if (tr.id === 'builder') { try { const t = JSON.parse(localStorage.getItem(THEME_KEY) || 'null'); if (t?.main && t?.accent) return t } catch { } }
-  return tr.theme
+  return DEFAULT_THEME
 }
+// Everyone starts in the original BP Builders colours (green, orange and white), whatever their trade.
+// Each trade's own colours are still one tap away in Settings → Colours.
+export const DEFAULT_THEME = { k: 'green', l: 'Green & orange', main: '#2f7a57', accent: '#ff9f55' }
 let watching = false
 export function applyTheme(t = getTheme()) {
   plan = makePlan(t)

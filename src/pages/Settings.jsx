@@ -7,7 +7,7 @@ import { nav, back } from '../router'
 import { BackupCard } from '../Backup'
 import { accountantCsv } from './Money'
 import { shareOrDownload } from '../files'
-import { THEMES, getTheme, saveTheme, randomTheme } from '../theme'
+import { THEMES, getTheme, saveTheme, randomTheme, DEFAULT_THEME } from '../theme'
 import { TRADE_LIST, setMyTrades, setActiveTrade } from '../trades'
 import { useTrade } from '../useTrade'
 import { useBrand, DEFAULT_NAME } from '../brand'
@@ -131,7 +131,7 @@ function ThemeCard() {
   return (
     <section className="card theme-card">
       <div className="card-head"><h2>Colours</h2></div>
-      <p className="small muted" style={{ marginTop: 0 }}>{mine.length > 1 ? <>These are the colours for <b>{trade.label}</b>. Each of your trades keeps its own. </> : 'Change the colour of the whole app. '}Pick a theme, choose your own two colours, or tap Surprise me.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>{mine.length > 1 ? <>These are the colours for <b>{trade.label}</b>. Each of your trades can have its own. </> : 'Change the colour of the whole app. '}Pick a theme, choose your own two colours, or tap Surprise me.</p>
       <div className="th-grid">
         {THEMES.map(th => <button key={th.k} className={'th-btn' + (t.k === th.k ? ' on' : '')} onClick={() => pick(th)}><Swatch th={th} /><span>{th.l}</span></button>)}
       </div>
@@ -142,7 +142,9 @@ function ThemeCard() {
       </div>
       <div className="two">
         <button className="btn orange" onClick={() => pick(randomTheme())}>Surprise me</button>
-        <button className="btn ghost" onClick={() => pick(trade.theme)}>Back to {trade.label.toLowerCase()} colours</button>
+        {t.k === 'green' && t.main === DEFAULT_THEME.main
+          ? <button className="btn ghost" onClick={() => pick(trade.theme)}>Use {trade.label.toLowerCase()} colours</button>
+          : <button className="btn ghost" onClick={() => pick(DEFAULT_THEME)}>Back to green & orange</button>}
       </div>
     </section>
   )
