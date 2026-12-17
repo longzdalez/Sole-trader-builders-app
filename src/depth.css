@@ -269,3 +269,15 @@ input[type=range] { accent-color: #ff8a2b; width: 100%; }
 .made-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; font: inherit; color: var(--ink); padding: 11px 12px; margin-bottom: 8px; border-radius: 16px; cursor: pointer; background: linear-gradient(180deg, #fff, #f6fbf8); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(14, 74, 51, .08), 0 3px 0 #cfe3d6; }
 .made-row > span { flex: 1; }
 .legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 4px 0 14px; font-size: 13.5px; font-weight: 700; } .legal-links a { color: var(--muted); }
+/* Help & support */
+.sup-email h2 { display: flex; align-items: center; gap: 8px; }
+.sup-quick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
+.sup-quick span { font-size: 26px; line-height: 1; margin-bottom: 4px; }
+.sup-quick b { font-size: 15px; font-weight: 900; }
+.sup-quick em { font-style: normal; font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.sup-faq { border-top: 1px solid var(--line); padding: 10px 2px; }
+.sup-faq:first-of-type { border-top: 0; }
+.sup-faq summary { font-weight: 800; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+.sup-faq summary::after { content: '+'; color: var(--muted); font-weight: 900; }
+.sup-faq[open] summary::after { content: '−'; }
+.sup-faq p { margin: 6px 0 0; font-size: 14px; color: var(--muted); line-height: 1.45; }

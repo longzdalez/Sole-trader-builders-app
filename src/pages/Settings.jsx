@@ -422,7 +422,7 @@ export default function Settings() {
           <span><b>How to use the app</b><br /><span className="small muted">Simple steps for everything</span></span>
           <Icon name="right" size={20} />
         </button>
-        <button className="card bk-entry fb-entry" onClick={openFeedback}><span className="q-ic orange"><Icon name="chat" size={24} /></span><span><b>Send feedback</b><br /><span className="small muted">Found a problem or have an idea? Tell us.</span></span><Icon name="right" size={20} /></button>
+        <button className="card bk-entry fb-entry" onClick={() => nav('/support')}><span className="q-ic orange"><Icon name="chat" size={24} /></span><span><b>Help & support</b><br /><span className="small muted">Email us, report a problem or suggest an idea</span></span><Icon name="right" size={20} /></button>
         <div className="legal-links">
           <a href="./terms.html" target="_blank" rel="noopener">Terms of service</a>
           <a href="./terms.html#rights" target="_blank" rel="noopener">Your consumer rights</a>

@@ -25,6 +25,7 @@ import Help from './pages/Help'
 import Accounts from './pages/Accounts'
 import BankCheck from './pages/BankCheck'
 import Hmrc from './pages/Hmrc'
+import Support from './pages/Support'
 import { PriceBook, Estimates, Estimate, Calculators } from './pages/Tools'
 import Share from './pages/Share'
 import VoiceButton from './Voice'
@@ -73,6 +74,7 @@ function App() {
   else if (r[0] === 'cashflow') page = <CashFlowPage />
   else if (r[0] === 'money') page = <MoneyCentre />
   else if (r[0] === 'help') page = <Help />
+  else if (r[0] === 'support') page = <Support />
   else if (r[0] === 'accounts') page = <Accounts />
   else if (r[0] === 'bank') page = <BankCheck />
   else if (r[0] === 'hmrc') page = <Hmrc />

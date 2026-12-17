@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-17-02",
+    "title": "Help & support",
+    "items": [
+      {
+        "title": "Get help in one place",
+        "text": "Tap the speech bubble on the home page (or Help & support in Settings) to email us, report a problem, suggest an idea or read common questions. We aim to reply within 1 working day."
+      }
+    ]
+  },
+  {
     "id": "2026-12-17-01",
     "title": "Terms and your rights",
     "items": [
