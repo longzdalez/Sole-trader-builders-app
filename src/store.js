@@ -65,6 +65,7 @@ export function useStatus() { useVersion(); return { ...status } }
 export function put(kind, data, opts = {}) {
   const id = opts.id || uid()
   const prev = records[id]
+  if (held[id]) { delete held[id]; saveHeld() }  // we've changed it ourselves, so there's nothing left to check
   const rec = {
     id, kind,
     job_id: opts.job_id !== undefined ? opts.job_id : prev?.job_id ?? null,
@@ -73,6 +74,7 @@ export function put(kind, data, opts = {}) {
     updated_at: new Date().toISOString(),
   }
   if (!rec.data.created) rec.data.created = prev?.data?.created || new Date().toISOString()
+  stampForPartner(rec, prev, opts.query)
   records[id] = rec
   pending[id] = true
   save(); emit(); schedulePush()
@@ -82,9 +84,11 @@ export function update(id, patch) {
   const r = records[id]; if (!r) return
   return put(r.kind, patch, { id })
 }
-export function remove(id) {
+export function remove(id, opts = {}) {
   const r = records[id]; if (!r) return
-  records[id] = { ...r, deleted: true, updated_at: new Date().toISOString() }
+  if (held[id]) { delete held[id]; saveHeld() }
+  records[id] = { ...r, data: { ...r.data }, deleted: true, updated_at: new Date().toISOString() }
+  stampForPartner(records[id], r, opts.query)
   pending[id] = true
   save(); emit(); schedulePush()
 }
@@ -165,6 +169,7 @@ async function resolveOwner() {
     team.id = data?.team || null
     team.members = data?.members || []
     memberIds = team.members.map(m => m.id)
+    if (team.members.length > 1 && !localStorage.getItem(LS_HELD_SINCE)) localStorage.setItem(LS_HELD_SINCE, new Date().toISOString())
   } catch { team.id = null; team.members = []; memberIds = [] }
   adoptOwner(team.id || userId)
   emit()
@@ -187,9 +192,58 @@ export async function leaveTeam() {
   await resolveOwner(); await startSync()
 }
 
+// ---- partnership: check each other's money changes ----
+// Each money change made in a partnership carries who made it (_by) and what it was before (_prev).
+// When the partner's change arrives it's held here, not shown, until this phone confirms it or says "Not right"
+// (which puts it back how it was, on both phones, with a note for the partner to confirm in turn).
+const CHECK_KINDS = new Set(['money', 'genpay', 'iou'])
+const LS_HELD = P + 'held_changes', LS_HELD_SINCE = P + 'held_since'
+let held = (() => { try { return JSON.parse(localStorage.getItem(LS_HELD) || '{}') || {} } catch { return {} } })()
+function saveHeld() { try { localStorage.setItem(LS_HELD, JSON.stringify(held)) } catch { } emit() }
+export const checkingPartner = () => team.members.length > 1
+const strip = d => { const { _by, _prev, _query, _byAt, ...rest } = d || {}; return rest }
+function stampForPartner(rec, prev, query) {
+  if (!checkingPartner() || !CHECK_KINDS.has(rec.kind)) return
+  rec.data._by = userId
+  rec.data._byAt = new Date().toISOString()
+  rec.data._prev = prev ? { data: strip(prev.data), deleted: !!prev.deleted, job_id: prev.job_id ?? null } : null
+  rec.data._query = query || null
+}
+function mustCheck(row) {
+  if (!checkingPartner() || !CHECK_KINDS.has(row.kind) || !row.data?._by || row.data._by === userId) return false
+  const since = localStorage.getItem(LS_HELD_SINCE)
+  return !!since && row.updated_at > since
+}
+export function useHeld() { useVersion(); return Object.values(held).sort((a, b) => (a.updated_at || '').localeCompare(b.updated_at || '')) }
+export const heldBefore = id => records[id] || null
+// Looks right: show it on this phone
+export function confirmHeld(id) {
+  const row = held[id]; if (!row) return
+  delete held[id]
+  records[id] = { id: row.id, kind: row.kind, job_id: row.job_id, data: row.data || {}, deleted: row.deleted, updated_at: row.updated_at }
+  save(); saveHeld()
+}
+// Not right: put it back how it was (on both phones) and tell the partner why
+export function queryHeld(id, note) {
+  const row = held[id]; if (!row) return
+  delete held[id]
+  records[id] = { id: row.id, kind: row.kind, job_id: row.job_id, data: row.data || {}, deleted: row.deleted, updated_at: row.updated_at }
+  const was = row.data?._prev, query = { note: (note || '').trim(), at: new Date().toISOString() }
+  if (!was) remove(id, { query })
+  else {
+    put(row.kind, was.data, { id, replace: true, job_id: was.job_id, query })
+    if (was.deleted) remove(id, { query })
+  }
+  saveHeld()
+}
+
 function applyRemote(row) {
   // If we have unsent local changes for this record, keep ours (they'll be pushed next).
   if (pending[row.id]) return
+  if (records[row.id]?.updated_at === row.updated_at) return
+  // Partnership: money your partner added, changed or deleted waits in "Check your partner's changes"
+  if (mustCheck(row)) { held[row.id] = row; saveHeld(); return }
+  if (held[row.id] && row.data?._by === userId) { delete held[row.id]; saveHeld() }
   records[row.id] = { id: row.id, kind: row.kind, job_id: row.job_id, data: row.data || {}, deleted: row.deleted, updated_at: row.updated_at }
 }
 

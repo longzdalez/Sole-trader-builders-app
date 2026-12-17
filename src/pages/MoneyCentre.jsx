@@ -1,6 +1,7 @@
 // Money centre: every payment in and out across all jobs, car costs and repeat payments, with the running
 // totals of money in, money out, profit and what you've paid yourself. Sole trader: one person, no splitting.
 import { useEffect, useState } from 'react'
+import { CheckChangesCard } from './CheckChanges'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { put, update, remove, useVersion, list } from '../store'
@@ -486,6 +487,7 @@ export default function MoneyCentre() {
     <div className="page">
       <TopBar title="Money centre" sub="All your money in one place" onBack={() => back('/')} right={<button className="icon-btn" onClick={() => setSearch(true)} aria-label="Search payments"><Icon name="search" size={24} /></button>} />
       <main className="content">
+        <CheckChangesCard />
         <div className="seg mc-tabs">
           {[['home', 'Money'], ['jobs', 'Jobs'], ['tax', 'Tax']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); window.scrollTo(0, 0) }}>{l}</button>)}
         </div>

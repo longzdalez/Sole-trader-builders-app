@@ -1,4 +1,5 @@
 import { TradeToolsCard } from './Tools'
+import { CheckChangesCard } from './CheckChanges'
 import { useBrand } from '../brand'
 import { WriteMessageSheet, aiPossible } from '../WriteMessage'
 import { newEstimate } from './Tools'
@@ -369,6 +370,7 @@ export default function Home() {
           <button onClick={() => setPage(1)}><span className="q-ic white"><Icon name="check" size={24} /></span>To-do</button>
           <button onClick={() => setJobList(true)} aria-label="Job list"><span className="q-ic green"><Icon name="folder" size={24} /></span>Jobs</button>
         </div>
+        <CheckChangesCard />
         <AiCard />
         <ChaseCard />
         <TradeToolsCard />

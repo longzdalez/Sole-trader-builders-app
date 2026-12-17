@@ -290,3 +290,16 @@ input[type=range] { accent-color: #ff8a2b; width: 100%; }
 .hh-date { font-size: 14px; font-weight: 800; color: #d6efe1; margin-top: 2px; }
 .home-hero .hh-brand + .hh-row { justify-content: flex-start; max-width: 720px; margin: 0 auto; }
 .home-hero .hh-brand + .hh-row .hh-greet { font-size: 16px !important; margin: 6px 0 0; opacity: .95; text-align: left; width: 100%; }
+/* Partnership: check your partner's money changes */
+.chk-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; font: inherit; color: var(--ink); cursor: pointer; background: linear-gradient(180deg, #fffaf2, #fff0dd) !important; box-shadow: inset 0 0 0 2px #ffb066, 0 4px 0 #ffd2ad, 0 12px 20px -12px rgba(194, 86, 7, .45) !important; }
+.chk-card > span:nth-child(2) { flex: 1; }
+.chk-bell { position: relative; font-size: 28px; line-height: 1; }
+.chk-bell i { position: absolute; top: -6px; right: -10px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #e5484d; color: #fff; font-style: normal; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff; }
+.chk-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.chk-tag { font-size: 12px; font-weight: 900; padding: 3px 9px; border-radius: 99px; text-transform: uppercase; letter-spacing: .04em; }
+.chk-tag.new { background: #e3f6ea; color: #13804c; } .chk-tag.chg { background: #fff1dc; color: #b25a06; } .chk-tag.del { background: #fde7e7; color: #c0392b; } .chk-tag.q { background: #ece8fb; color: #5b3fb5; }
+.chk-row { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.chk-amt { font-size: 18px; white-space: nowrap; } .chk-amt.in { color: #13804c; } .chk-amt.out { color: #c2410c; }
+.strike { text-decoration: line-through; opacity: .7; }
+.chk-note { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: #f3f0fd; font-size: 14px; font-weight: 700; }
+.chk-was { margin: 6px 0 0; }
