@@ -205,7 +205,7 @@ export const checkingPartner = () => team.members.length > 1
 const strip = d => { const { _by, _prev, _query, _byAt, _hist, ...rest } = d || {}; return rest }
 
 // ---- change history on payments: what changed, from what to what, and when (last 20 changes) ----
-const HIST_FIELDS = ['amount', 'date', 'desc', 'dir', 'cat', 'person', 'payer', 'vat']
+const HIST_FIELDS = ['amount', 'date', 'desc', 'dir', 'cat', 'person', 'payer', 'vat', 'cash', 'banked']
 function diffMoney(prev, rec) {
   const ch = {}
   HIST_FIELDS.forEach(f => { const a = prev.data?.[f] ?? '', b = rec.data?.[f] ?? ''; if (String(a) !== String(b)) ch[f] = [a, b] })

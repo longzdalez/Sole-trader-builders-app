@@ -368,3 +368,10 @@ input[type=range] { accent-color: #ff8a2b; width: 100%; }
 .odd-item.info { background: #f3f7fd; box-shadow: inset 0 0 0 1.5px #d3e1f5; }
 .odd-why { margin: 0 0 6px; font-size: 13.5px; font-weight: 700; }
 .odd-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+/* Cash payments */
+.qm-cash { margin: 2px 0 10px; }
+.qm-banked { margin: 6px 0 0 36px; display: grid; gap: 6px; }
+.qm-banked .chip { position: relative; }
+.qm-date-hidden { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.ml-cash { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #e8f3e9; color: #2f6b3f; font-size: 11.5px; font-weight: 900; vertical-align: 2px; }
+.tx-cash { width: 30px; height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; }

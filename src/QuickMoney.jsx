@@ -55,11 +55,12 @@ function useLiveJobs() {
 
 // start: { data } to pre-fill, { id, data, job_id } to change a saved payment, { file } to read a receipt, { catchup: true } for an earlier payment
 // When editing: tick it as checked against the bank, and see every change made to it
-const FIELD = { amount: 'Amount', date: 'Date', desc: 'Description', dir: 'In or out', cat: 'Type', person: 'Who', payer: 'Who paid', vat: 'VAT', job: 'Job' }
+const FIELD = { cash: 'Cash', banked: 'Paid into bank', amount: 'Amount', date: 'Date', desc: 'Description', dir: 'In or out', cat: 'Type', person: 'Who', payer: 'Who paid', vat: 'VAT', job: 'Job' }
 function showVal(f, v) {
   if (v === '' || v == null) return 'blank'
   if (f === 'amount' || f === 'vat') return money(num(v))
-  if (f === 'date') return shortDate(v)
+  if (f === 'date' || f === 'banked') return shortDate(v)
+  if (f === 'cash') return v ? 'yes' : 'no'
   if (f === 'dir') return v === 'in' ? 'money in' : 'money out'
   if (f === 'job') return list('job').find(j => j.id === v)?.data.name || 'a job'
   return String(v)
@@ -69,8 +70,9 @@ function EntryChecks({ id, data = {} }) {
   const [open, setOpen] = useState(false)
   const hist = data._hist || []
   const toggle = () => { const v = !checked; setChecked(v); put('money', { checked: v ? today() : null }, { id }) }
+  const cashOnly = data.cash && !data.banked
   return <div className="qm-checks">
-    <button className={'qm-tick' + (checked ? ' on' : '')} onClick={toggle}><span>{checked ? '✓' : ''}</span>{checked ? 'Checked against your bank' : 'Tick when checked against your bank'}</button>
+    {cashOnly ? <p className="small muted" style={{ margin: 0 }}>💷 Cash, so it won't be on your bank statement.</p> : <button className={'qm-tick' + (checked ? ' on' : '')} onClick={toggle}><span>{checked ? '✓' : ''}</span>{checked ? 'Checked against your bank' : 'Tick when checked against your bank'}</button>}
     <button className="link-btn" onClick={() => setOpen(!open)}>{open ? 'Hide history' : `History (${hist.length ? hist.length + ' change' + (hist.length === 1 ? '' : 's') : 'no changes'})`}</button>
     {open && <div className="qm-hist">
       <div className="qm-hist-row"><b>{data.created ? new Date(data.created).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Before history was kept'}</b> · Added</div>
@@ -94,7 +96,7 @@ export default function QuickMoney({ start = {}, onClose, onSaved }) {
     const payer = !two ? '' : (s.payer && owners.includes(s.payer) ? s.payer : s.id ? '' : dir === 'in' ? partnership.bankOwner : me)
     return {
       dir, what, payer, amount: s.amount ? String(s.amount) : '', desc: s.desc || '',
-      date: s.date === '' && start.catchup ? '' : (s.date || today()), job: start.job_id || NO_JOB, receipt: s.receipt || null, vat: s.vat ? String(s.vat) : '',
+      date: s.date === '' && start.catchup ? '' : (s.date || today()), job: start.job_id || NO_JOB, receipt: s.receipt || null, vat: s.vat ? String(s.vat) : '', cash: !!s.cash, banked: s.banked || '',
     }
   })
   const [picking, setPicking] = useState(!d.what && !scan)
@@ -152,6 +154,7 @@ export default function QuickMoney({ start = {}, onClose, onSaved }) {
       if (num(d.vat)) data.vat = num(d.vat)
     }
     if (start.catchup || start.data?.catchup) data.catchup = true
+    if (!isBetween) { data.cash = d.cash || null; data.banked = d.cash && d.banked ? d.banked : null }
     // A total read off a receipt photo and saved as it was gets a "check the amount" reminder in the Money centre
     if (!editing && d.receipt && /^Read /.test(read)) data.scanCheck = true
     if (editing && start.data?.scanCheck && num(start.data.amount) !== amount) data.scanCheck = null
@@ -230,6 +233,18 @@ export default function QuickMoney({ start = {}, onClose, onSaved }) {
           <span>{busy || (d.receipt ? 'Receipt added. Tap to swap it' : 'Add a receipt photo (optional)')}</span>
         </button>}
       </>}
+      {!isBetween && <div className="qm-cash">
+        <button className={'qm-tick' + (d.cash ? ' on' : '')} onClick={() => set({ cash: !d.cash, banked: '' })}><span>{d.cash ? '✓' : ''}</span>💷 {isIn ? 'Paid to me in cash' : 'Paid in cash'}</button>
+        {d.cash && <div className="qm-banked">
+          <span className="small">{isIn ? 'Paid the cash into the bank?' : 'Took the cash out of the bank?'}</span>
+          <div className="qm-scroll">
+            <button className={'chip' + (!d.banked ? ' on' : '')} onClick={() => set({ banked: '' })}>{isIn ? 'No, kept as cash' : 'No'}</button>
+            <button className={'chip' + (d.banked === today() ? ' on' : '')} onClick={() => set({ banked: today() })}>Yes, today</button>
+            <label className={'chip' + (d.banked && d.banked !== today() ? ' on' : '')}>Yes, on {d.banked && d.banked !== today() ? shortDate(d.banked) : '…'}<input type="date" className="qm-date-hidden" value={d.banked || ''} onChange={e => set({ banked: e.target.value })} /></label>
+          </div>
+          <p className="small muted" style={{ margin: 0 }}>{d.banked ? 'It still counts for tax, and you can tick it off against the bank.' : 'It still counts for tax. It won\'t be on your bank statement, so it\'s marked Cash instead of being ticked off.'}</p>
+        </div>}
+      </div>}
       {busy && picking && <p className="notice small qm-read">{busy}</p>}
       {read && <p className="notice small qm-read">{read}</p>}
 

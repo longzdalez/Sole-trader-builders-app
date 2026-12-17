@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-17-09",
+    "title": "Cash payments",
+    "items": [
+      {
+        "title": "Mark cash",
+        "text": "When you add money in or out, tick Paid in cash. It still counts for tax, and it's marked 💷 Cash so you know it won't be on your bank statement. Paid the cash into the bank later? Say when, and you can tick it off against the bank."
+      }
+    ]
+  },
+  {
     "id": "2026-12-17-08",
     "title": "Check your money is right",
     "items": [

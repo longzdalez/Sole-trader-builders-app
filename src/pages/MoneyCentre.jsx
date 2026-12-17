@@ -237,7 +237,7 @@ function ListRow({ it, onOpen }) {
   return (
     <button className={'ml-row' + (isLocked(it.date) ? ' locked' : '')} onClick={() => onOpen(it)}>
       <span className="ml-date">{shortDate(it.date)}</span>
-      <span className="ml-text"><b>{title}{it.checked ? <span className="ml-ok" title="Checked against your bank"> ✓</span> : ''}</b><span>{[title === what ? '' : what, it.jobName].filter(Boolean).join(' · ')}{needsReceipt(it) ? ' · no receipt' : ''}</span></span>
+      <span className="ml-text"><b>{title}{it.checked ? <span className="ml-ok" title="Checked against your bank"> ✓</span> : ''}{it.cash ? <span className="ml-cash">💷 Cash{it.banked ? ', banked' : ''}</span> : ''}</b><span>{[title === what ? '' : what, it.jobName].filter(Boolean).join(' · ')}{needsReceipt(it) ? ' · no receipt' : ''}</span></span>
       <span className={'ml-amt ' + (it.kind === 'income' ? 'pos' : it.kind === 'expense' ? 'neg' : '')}>{sign}{money(it.amount)}</span>
     </button>
   )
@@ -509,11 +509,12 @@ function RecentSheet({ items, t, onOpen, onClose }) {
 }
 
 // ---------- Checking your money: transactions list, "looks odd?" and checked-against-bank ticks ----------
-const tick = (it, on) => it.src === 'money' && update(it.id, { checked: on ? today() : null })
+const cashOnly = it => it.cash && !it.banked
+const tick = (it, on) => it.src === 'money' && !cashOnly(it) && update(it.id, { checked: on ? today() : null })
 function TickRow({ it, onOpen }) {
-  const can = it.src === 'money'
+  const can = it.src === 'money' && !cashOnly(it)
   return <div className="tx-row">
-    <button className={'tx-tick' + (it.checked ? ' on' : '')} disabled={!can} onClick={() => tick(it, !it.checked)} aria-label={it.checked ? 'Checked. Tap to untick' : 'Tick as checked against your bank'}>{it.checked ? '✓' : ''}</button>
+    {cashOnly(it) ? <span className="tx-cash" title="Cash, not on your bank statement">💷</span> : <button className={'tx-tick' + (it.checked ? ' on' : '')} disabled={!can} onClick={() => tick(it, !it.checked)} aria-label={it.checked ? 'Checked. Tap to untick' : 'Tick as checked against your bank'}>{it.checked ? '✓' : ''}</button>}
     <div className="tx-main"><ListRow it={it} onOpen={onOpen} /></div>
   </div>
 }
@@ -531,8 +532,8 @@ const TYPES = [['all', 'Everything'], ['in', 'Money in'], ['out', 'Money out'], 
 const typeOk = (it, t) => t === 'all' || (t === 'in' && it.kind === 'income') || (t === 'out' && it.kind === 'expense') || (t === 'self' && it.kind === 'drawing') || (t === 'between' && it.kind === 'transfer')
 function csvOf(rows) {
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`
-  const head = ['Date', 'Description', 'Type', 'Category', 'Job', 'Money in', 'Money out', 'Checked']
-  const lines = rows.map(it => [it.date, it.desc, it.kind === 'income' ? 'Money in' : it.kind === 'expense' ? 'Money out' : it.kind === 'drawing' ? 'Paid to yourself' : 'Between accounts', CAT[it.cat] || it.cat || '', it.jobName, it.kind === 'income' ? it.amount.toFixed(2) : '', it.kind === 'expense' || it.kind === 'drawing' ? it.amount.toFixed(2) : '', it.checked ? 'Yes' : ''].map(q).join(','))
+  const head = ['Date', 'Description', 'Type', 'Category', 'Job', 'Money in', 'Money out', 'Cash', 'Checked']
+  const lines = rows.map(it => [it.date, it.desc, it.kind === 'income' ? 'Money in' : it.kind === 'expense' ? 'Money out' : it.kind === 'drawing' ? 'Paid to yourself' : 'Between accounts', CAT[it.cat] || it.cat || '', it.jobName, it.kind === 'income' ? it.amount.toFixed(2) : '', it.kind === 'expense' || it.kind === 'drawing' ? it.amount.toFixed(2) : '', it.cash ? (it.banked ? 'Cash, paid into bank ' + it.banked : 'Cash') : '', it.checked ? 'Yes' : ''].map(q).join(','))
   return [head.map(q).join(','), ...lines].join('\n')
 }
 export function TransactionsSheet({ items, start = {}, onOpen, onClose }) {
@@ -544,7 +545,7 @@ export function TransactionsSheet({ items, start = {}, onOpen, onClose }) {
   const [shown, setShown] = useState(80)
   const [from, to] = rangeOf(range, custom)
   const rows = items.filter(it => it.src !== 'opening' && (it.date || '0000') >= from && (it.date || '0000') <= to && typeOk(it, type) &&
-    (checked === 'all' || (checked === 'yes' ? it.checked : it.src === 'money' && !it.checked)))
+    (checked === 'all' || (checked === 'cash' ? it.cash : checked === 'yes' ? it.checked : it.src === 'money' && !it.checked && !cashOnly(it))))
   const sum = k => rows.filter(it => k(it)).reduce((s, it) => s + it.amount, 0)
   const tin = sum(it => it.kind === 'income'), tout = sum(it => it.kind === 'expense'), tself = sum(it => it.kind === 'drawing')
   const groups = group === 'none' ? [['', rows]] : Object.entries(rows.reduce((g, it) => {
@@ -559,7 +560,7 @@ export function TransactionsSheet({ items, start = {}, onOpen, onClose }) {
       {range === 'custom' && <div className="two"><label className="field"><span>From</span><input type="date" value={custom.from} onChange={e => setCustom({ ...custom, from: e.target.value })} /></label><label className="field"><span>To</span><input type="date" value={custom.to} onChange={e => setCustom({ ...custom, to: e.target.value })} /></label></div>}
       <div className="tx-selects">
         <select value={type} onChange={e => setType(e.target.value)}>{TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-        <select value={checked} onChange={e => setChecked(e.target.value)}><option value="all">Checked or not</option><option value="no">Not checked yet</option><option value="yes">Checked</option></select>
+        <select value={checked} onChange={e => setChecked(e.target.value)}><option value="all">Checked or not</option><option value="no">Not checked yet</option><option value="yes">Checked</option><option value="cash">Cash payments</option></select>
         <select value={group} onChange={e => setGroup(e.target.value)}><option value="none">Newest first</option><option value="job">Group by job</option><option value="who">Group by who / shop</option></select>
       </div>
     </div>
@@ -602,7 +603,8 @@ function OddSheet({ items, onOpen, onClose }) {
 }
 function CheckBar({ items, onTx, onRecent, onOdd }) {
   const odd = oddities(items).length
-  const pays = items.filter(i => i.src === 'money'), done = pays.filter(i => i.checked).length
+  const pays = items.filter(i => i.src === 'money' && !cashOnly(i)), done = pays.filter(i => i.checked).length
+  const cash = items.filter(i => i.src === 'money' && cashOnly(i)).length
   return <>
     <div className="chkbar">
       <button onClick={() => onTx()}><span>📋</span><b>Transactions</b><em>Dates, filters, totals</em></button>
@@ -611,7 +613,7 @@ function CheckBar({ items, onTx, onRecent, onOdd }) {
     </div>
     {pays.length > 0 && <button className="chk-progress" onClick={() => onTx({ checked: 'no', range: 'all' })}>
       <span className="chk-bar"><i style={{ width: `${Math.round(done / pays.length * 100)}%` }} /></span>
-      <span><b>{done} of {pays.length}</b> checked against your bank{pays.length - done ? ` · ${pays.length - done} to check` : ' ✓'}</span>
+      <span><b>{done} of {pays.length}</b> checked against your bank{pays.length - done ? ` · ${pays.length - done} to check` : ' ✓'}{cash ? ` · ${cash} cash` : ''}</span>
     </button>}
   </>
 }

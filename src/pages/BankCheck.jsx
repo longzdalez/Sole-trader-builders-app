@@ -81,7 +81,8 @@ export default function BankCheck() {
   const inYr = lines.filter(l => l.data.date >= yr.from && l.data.date <= yr.to).sort((a, b) => b.data.date.localeCompare(a.data.date))
   // App payments already tied to a statement line by "Add" can't be matched again
   const tied = new Set(lines.map(l => l.data.added_id).filter(Boolean))
-  const items = allItems(owners).filter(it => !tied.has(it.id))
+  // Cash that never went through the bank can't match a statement line
+  const items = allItems(owners).filter(it => !tied.has(it.id) && !(it.cash && !it.banked))
   const open = inYr.filter(l => !l.data.status)
   const matches = matchLines(open.map(l => ({ id: l.id, date: l.data.date, amount: l.data.amount })), items)
   // Most likely to matter first: probably taxable/claimable, then "check", then probably not for tax
