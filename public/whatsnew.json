@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-18-02",
+    "title": "Receipts for each job",
+    "items": [
+      {
+        "title": "All a job's receipts in one place",
+        "text": "Open a job and tap Receipts. Every receipt photo you've added to that job is there, with the amount, the date and the total. Tap one to see it full size, send it, or open the payment."
+      },
+      {
+        "title": "Spot missing receipts",
+        "text": "It also tells you how many costs on the job have no receipt photo yet."
+      }
+    ]
+  },
+  {
     "id": "2026-12-18-01",
     "title": "Reminders on your lock screen",
     "items": [

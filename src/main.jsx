@@ -8,6 +8,7 @@ import { useRoute } from './router'
 import Home, { FinishedJobs } from './pages/Home'
 import JobInfo, { JobTodos } from './pages/Job'
 import Docs from './pages/Docs'
+import Receipts from './pages/Receipts'
 import Materials, { Folder } from './pages/Materials'
 import Money from './pages/Money'
 import Schedule from './pages/Schedule'
@@ -62,6 +63,7 @@ function App() {
       : sub === 'invoice' ? <InvoiceEdit id={jobId} iid={r[3]} />
       : sub === 'extras' ? <Extras id={jobId} />
       : sub === 'todos' ? <JobTodos id={jobId} />
+      : sub === 'receipts' ? <Receipts id={jobId} />
       : sub === 'photos' ? <Photos id={jobId} />
       : sub === 'snags' ? <Snags id={jobId} />
       : sub === 'hours' ? <Hours id={jobId} />

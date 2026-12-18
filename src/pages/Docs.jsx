@@ -120,6 +120,7 @@ export default function Docs({ id }) {
   const shown = open ? inFolder(open) : []
   // Quotes and invoices made in TradeSolo show in their folders too (tap to open them)
   const made = useList('invoice', r => r.job_id === id)
+  const receiptCount = useList('money', r => r.job_id === id && r.data.dir === 'out' && !!r.data.receipt?.path).length
   const madeIn = f => f === 'Quotes' ? made.filter(r => r.data.type === 'quote') : f === 'Invoices' ? made.filter(r => r.data.type === 'invoice') : []
   const newFolder = () => {
     const n = (prompt('Name for the new folder (e.g. Certificates, Warranties, Building control)') || '').trim()
@@ -164,7 +165,9 @@ export default function Docs({ id }) {
           const n = inFolder(f).length + madeIn(f).length
           const isCustom = custom.includes(f)
           return <FolderTile key={f} name={f} count={n} icon={FOLDER_ICON[f] || '📁'} onOpen={() => { setOpen(f); setPicking(false); setPicked([]) }} onLong={isCustom ? () => setFolderSheet({ name: f, rename: f }) : null} />
-        })}</div>
+        })}
+          <FolderTile name="Receipts" count={receiptCount} icon="🧾" onOpen={() => nav(`/job/${id}/receipts`)} />
+        </div>
         <p className="small muted" style={{ textAlign: 'center' }}>Files added here go into the folder that fits their name. Hold one of your own folders to rename or delete it.</p>
       </> : <>
         <button className="folder-back" onClick={() => { setOpen(null); setPicking(false); setPicked([]) }}><Icon name="left" size={18} /> All folders</button>

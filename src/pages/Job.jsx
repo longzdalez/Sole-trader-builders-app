@@ -22,6 +22,7 @@ export const TABS = [
 // Everything else lives under More, so the tab bar stays roomy on a phone
 export const MORE = [
   { key: 'docs', label: 'Documents', icon: 'docs' },
+  { key: 'receipts', label: 'Receipts', icon: 'receipt' },
   { key: 'invoices', label: 'Invoices & quotes', icon: 'invoice' },
   { key: 'extras', label: 'Extras', icon: 'extra' },
   { key: 'photos', label: 'Photo', icon: 'camera' },
@@ -29,7 +30,7 @@ export const MORE = [
   { key: 'hours', label: 'Hours', icon: 'clock' },
   { key: 'todos', label: 'To-do', icon: 'check' },
 ]
-const MORE_TABS = ['docs', 'invoices']
+const MORE_TABS = ['docs', 'invoices', 'receipts']
 
 export function JobShell({ job, tab, title, onBack, right, children, hero }) {
   const [more, setMore] = useState(false)
@@ -424,6 +425,7 @@ export default function JobInfo({ id }) {
         <HubTile icon="money" label="Money" color="#2fb8a6" onClick={() => go('money')} />
         <HubTile icon="schedule" label="Schedule" color="#e8a33d" onClick={() => go('schedule')} />
         <HubTile icon="camera" label="Photo" color="#9b7bff" onClick={() => go('photos')} />
+        <HubTile icon="receipt" label="Receipts" color="#d9534f" onClick={() => go('receipts')} />
         <HubTile icon="extra" label="Extras" color="#ff7a45" badge={extras.length} onClick={() => go('extras')} />
         <HubTile icon="check" label="To-do" color="#3fbf7f" badge={todos.length} onClick={() => go('todos')} />
         <HubTile icon="list" label="Checklists" color="#5b6ee1" onClick={() => go('checklists')} />
