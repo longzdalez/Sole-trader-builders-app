@@ -3,6 +3,7 @@ import { P, TRADE } from './trades'
 // Shown when the app is open (to-do reminders right on time), and on Android Chrome (installed app) by a background check
 // that runs a few times a day at most. A web app can't wake a phone at an exact time when it's fully closed.
 import { list, subscribe } from './store'
+import { syncPushQueue } from './push'
 import { today, parseYmd, ymd, shortDate } from './util'
 
 const LS_ON = P + 'notify'
@@ -103,6 +104,7 @@ export function checkReminders() {
   popAlarms(items)
   show(items)
   scheduleNext()
+  syncPushQueue()
 }
 
 export async function enableReminders() {

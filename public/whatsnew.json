@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-18-01",
+    "title": "Reminders on your lock screen",
+    "items": [
+      {
+        "title": "On time, even when the app's closed",
+        "text": "Settings → Reminders → turn on 'On your lock screen' (you need to be signed in to Cloud backup). Reminders now arrive like a text message, right on time. Tap 'Send a test' to see one."
+      },
+      {
+        "title": "Partner changes",
+        "text": "In a partnership, you'll also get a lock-screen alert when your partner changes a payment that needs checking."
+      }
+    ]
+  },
+  {
     "id": "2026-12-17-09",
     "title": "Cash payments",
     "items": [

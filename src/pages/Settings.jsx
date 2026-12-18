@@ -1,4 +1,5 @@
 import { P } from '../trades'
+import { enablePush, disablePush, testPush, pushOn, pushPossible } from '../push'
 import { openFeedback } from '../feedback'
 import { useRef, useState, useEffect } from 'react'
 import { put, list, useRecord, signIn, signUp, signOut, cloudEnabled, useStatus, supabase, team, createInvite, joinTeam, leaveTeam } from '../store'
@@ -17,21 +18,30 @@ import { shareText } from '../files'
 
 function RemindersCard() {
   const [on, setOn] = useState(remindersOn())
-  const [err, setErr] = useState('')
+  const [lock, setLock] = useState(pushOn())
+  const [err, setErr] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
+  const st = useStatus()
+  const turnOnLock = async () => { setErr(''); setMsg(''); setBusy(true); try { await enablePush(); setLock(true); setMsg('Lock-screen reminders are on.') } catch (e) { setErr(e.message) } setBusy(false) }
   return (
     <section className="card">
       <div className="card-head"><h2>Reminders</h2></div>
       <div className="toggle-row">
         <span><b>Reminders</b><br /><span className="small muted">A phone notification 2 days before any material, to-do or schedule item marked red (urgent), and at the time you pick when you tap the bell on a to-do</span></span>
         <button className={'switch' + (on ? ' on' : '')} aria-pressed={on} disabled={!canNotify()} onClick={async () => {
-          setErr('')
-          if (on) { disableReminders(); setOn(false); return }
-          try { await enableReminders(); setOn(true) } catch (e) { setErr(e.message) }
+          setErr(''); setMsg('')
+          if (on) { disableReminders(); await disablePush(); setOn(false); setLock(false); return }
+          try { await enableReminders(); setOn(true); if (pushPossible() && st.signedIn) await turnOnLock() } catch (e) { setErr(e.message) }
         }} />
       </div>
+      {on && pushPossible() && <div className="toggle-row">
+        <span><b>🔔 On your lock screen</b><br /><span className="small muted">{st.signedIn ? 'Reminders arrive like a text message, on time, even when the app is closed' : 'Sign in to Cloud backup (above) to get reminders on your lock screen when the app is closed'}</span></span>
+        <button className={'switch' + (lock ? ' on' : '')} aria-pressed={lock} disabled={!st.signedIn || busy} onClick={async () => { if (lock) { await disablePush(); setLock(false); setMsg('') } else turnOnLock() }} />
+      </div>}
+      {on && lock && <button className="btn ghost wide" disabled={busy} onClick={async () => { setErr(''); setMsg(''); setBusy(true); try { await testPush(); setMsg('Test sent. Lock your phone: it should pop up in a few seconds.') } catch (e) { setErr(e.message) } setBusy(false) }}>Send a test to this phone</button>}
       {!canNotify() && <p className="small muted">This phone's browser can't show reminders. Open the app in Chrome to use them.</p>}
+      {msg && <p className="bk-msg">{msg}</p>}
       {err && <p className="error">{err}</p>}
-      <p className="small muted" style={{ marginBottom: 0 }}>Reminders appear when you open the app, and on most Android phones once or twice a day in the background as well.</p>
+      <p className="small muted" style={{ marginBottom: 0 }}>{lock ? 'Lock-screen reminders come from TradeSolo\'s server, so they arrive on time even with the app closed. They show like a text message, not a ringing alarm.' : 'Without lock-screen reminders, they appear when you open the app, and on most Android phones once or twice a day in the background.'}</p>
     </section>
   )
 }

@@ -3,7 +3,7 @@
 const TRADE_ID = 'builder';
 // Release stamp, filled in at build time. It changes with every release so phones notice the update.
 const RELEASE = '__RELEASE__';
-const CACHE = 'sole-work-' + TRADE_ID + '-v27';
+const CACHE = 'sole-work-' + TRADE_ID + '-v28';
 const OTHER_APPS = ['electrician', 'plumber', 'roofer', 'bricklayer', 'plasterer', 'carpenter', 'decorator', 'tiler', 'landscaper'];
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon-192.png'];
 
@@ -104,6 +104,12 @@ self.addEventListener('periodicsync', e => {
     }
     if (db) db.transaction('kv', 'readwrite').objectStore('kv').put(sent, 'sent')
   })())
+})
+// Lock-screen reminders sent by the server (see src/push.js)
+self.addEventListener('push', e => {
+  let m = {}
+  try { m = e.data ? e.data.json() : {} } catch { m = { title: 'TradeSolo', body: e.data ? e.data.text() : '' } }
+  e.waitUntil(self.registration.showNotification(m.title || 'TradeSolo', { body: m.body || '', tag: m.tag || undefined, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', vibrate: [200, 100, 200], renotify: !!m.tag, data: { url: m.url || './' } }))
 })
 self.addEventListener('notificationclick', e => {
   e.notification.close()
