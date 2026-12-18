@@ -1,7 +1,17 @@
 [
   {
+    "id": "2026-12-18-03",
+    "title": "Back where you were",
+    "items": [
+      {
+        "title": "Back where you were",
+        "text": "Close the app and open it again within 2 hours, and it goes straight back to the page you were on, not the home page."
+      }
+    ]
+  },
+  {
     "id": "2026-12-18-02",
-    "title": "Receipts for each job, and picking up where you left off",
+    "title": "Receipts for each job",
     "items": [
       {
         "title": "All a job's receipts in one place",
@@ -10,10 +20,6 @@
       {
         "title": "Spot missing receipts",
         "text": "It also tells you how many costs on the job have no receipt photo yet."
-      },
-      {
-        "title": "Back where you were",
-        "text": "Close the app and open it again within 2 hours, and it goes straight back to the page you were on, not the home page."
       }
     ]
   },
