@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-18-04",
+    "title": "Weather on the home page",
+    "items": [
+      {
+        "title": "Today's weather at a glance",
+        "text": "The temperature and today's weather are at the top right of the home page. Tap it to see the next few hours, the rain chance and the week ahead, with a link to the full Met Office forecast."
+      },
+      {
+        "title": "Where it's for",
+        "text": "It uses the postcode in your business address, or tap Use where I am to use your phone's location."
+      }
+    ]
+  },
+  {
     "id": "2026-12-18-03",
     "title": "Back where you were",
     "items": [

@@ -1,3 +1,4 @@
+import { WeatherChip } from '../Weather'
 import { TradeToolsCard } from './Tools'
 import { AskSheet } from '../AskTradeSolo'
 import { CheckChangesCard } from './CheckChanges'
@@ -362,6 +363,7 @@ export default function Home() {
         <div className="hh-row">
           <div className="hh-greet">{greeting()}{(settings.myName || '').trim() ? `, ${settings.myName.trim()}` : ''}</div>
         </div>
+        <WeatherChip />
       </header>
       <div className="pview" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={() => { drag.current = null; setDx(0) }}>
       <div className="pview-track" ref={track} style={{ transform: `translateX(${-page * 100}%)` }}>
