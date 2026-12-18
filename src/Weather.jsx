@@ -128,9 +128,10 @@ export function WeatherChip() {
     const [ic, label] = wx(cur.weather_code, cur.is_day)
     body = <>
       <span className="wx-ic">{ic}</span>
-      <span className="wx-txt"><b>{t0(cur.temperature_2m)}</b><small>{label}</small><small className="wx-hl">{t0(day.temperature_2m_max[0])} / {t0(day.temperature_2m_min[0])}{day.precipitation_probability_max[0] >= 30 ? ` · ☔ ${day.precipitation_probability_max[0]}%` : ''}</small></span>
+      <b className="wx-t">{t0(cur.temperature_2m)}</b>
+      <span className="wx-txt"><small>{label}</small><small className="wx-hl">{t0(day.temperature_2m_max[0])} / {t0(day.temperature_2m_min[0])}{day.precipitation_probability_max[0] >= 30 ? ` · ☔ ${day.precipitation_probability_max[0]}%` : ''}</small></span>
     </>
-  } else body = <><span className="wx-ic">{w.busy ? '⏳' : '🌤️'}</span><span className="wx-txt"><b className="wx-set">{w.busy ? '…' : 'Weather'}</b><small>{w.busy ? 'Loading' : 'Tap to set up'}</small></span></>
+  } else body = <><span className="wx-ic">{w.busy ? '⏳' : '🌤️'}</span><span className="wx-txt"><small><b>{w.busy ? 'Weather' : 'Weather'}</b></small><small className="wx-hl">{w.busy ? 'Loading…' : 'Tap to set up'}</small></span></>
   return <>
     <button className="wx-chip" data-noswipe onClick={() => setOpen(true)} aria-label="Weather today">{body}</button>
     {open && <WeatherSheet w={w} onClose={() => setOpen(false)} />}
