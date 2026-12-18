@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { get } from './store'
 import { P } from './trades'
 import { Sheet } from './ui'
@@ -122,6 +122,29 @@ const metOffice = p => 'https://www.metoffice.gov.uk/weather/forecast/' + geohas
 export function WeatherChip() {
   const w = useWeather()
   const [open, setOpen] = useState(false)
+  const [up, setUp] = useState(null) // {top, left} when it fits beside the business name, under the buttons
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current, hero = el?.parentElement
+    if (!hero) return
+    const place = () => {
+      const brand = hero.querySelector('.hh-brand'), btns = hero.querySelectorAll('.hh-top .hh-btn')
+      if (!brand || !btns.length) return setUp(null)
+      const H = hero.getBoundingClientRect(), b0 = btns[0].getBoundingClientRect(), b1 = btns[btns.length - 1].getBoundingClientRect()
+      const w = el.offsetWidth, h = el.offsetHeight
+      let left = (b0.left + b1.right) / 2 - w / 2 - H.left
+      left = Math.min(left, H.width - w - 12)
+      // how far the name and date reach to the right
+      let reach = 0
+      for (const t of brand.children) { const r = document.createRange(); r.selectNodeContents(t); reach = Math.max(reach, r.getBoundingClientRect().right - H.left) }
+      const B = brand.getBoundingClientRect()
+      if (reach + 12 > left) return setUp(null)
+      setUp({ left: Math.round(left), top: Math.round(B.top - H.top + (B.height - h) / 2) })
+    }
+    place()
+    const ro = new ResizeObserver(place); ro.observe(hero)
+    return () => ro.disconnect()
+  }, [])
   const cur = w.data?.f?.current, day = w.data?.f?.daily
   let body
   if (cur && day) {
@@ -133,7 +156,7 @@ export function WeatherChip() {
     </>
   } else body = <><span className="wx-ic">{w.busy ? '⏳' : '🌤️'}</span><span className="wx-txt"><small><b>{w.busy ? 'Weather' : 'Weather'}</b></small><small className="wx-hl">{w.busy ? 'Loading…' : 'Tap to set up'}</small></span></>
   return <>
-    <button className="wx-chip" data-noswipe onClick={() => setOpen(true)} aria-label="Weather today">{body}</button>
+    <button ref={ref} className={'wx-chip' + (up ? ' wx-up' : '')} style={up ? { top: up.top, left: up.left } : undefined} data-noswipe onClick={() => setOpen(true)} aria-label="Weather today">{body}</button>
     {open && <WeatherSheet w={w} onClose={() => setOpen(false)} />}
   </>
 }

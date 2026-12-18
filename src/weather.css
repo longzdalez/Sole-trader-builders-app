@@ -1,5 +1,5 @@
 .home-hero { position: relative; }
-.home-hero > .wx-chip { position: absolute !important; right: max(16px, calc((100% - 720px) / 2)) !important; left: auto !important; top: auto !important; bottom: 18px !important; margin: 0 !important; z-index: 2;
+.home-hero > .wx-chip { position: absolute !important; right: max(16px, calc((100% - 720px) / 2)); left: auto; top: auto; bottom: 18px !important; margin: 0 !important; z-index: 2;
   width: min(212px, 52%) !important; height: 50px; display: flex; align-items: center; gap: 7px; padding: 0 12px 0 9px; border-radius: 16px; border: 0; text-align: left;
   background: linear-gradient(180deg, #ffffff, #fff6ec); color: var(--ink, #12261c);
   box-shadow: 0 4px 0 var(--orange, #ff8a3d), 0 10px 18px -8px rgba(0, 0, 0, .35), inset 0 1px 0 #fff; }
@@ -34,3 +34,6 @@
 .home-hero:has(> .wx-chip) .hh-greet, .home-hero:has(> .wx-chip) .hh-date { padding-right: calc(min(212px, 52%) + 10px); }
 .home-hero:has(> .wx-chip) .hh-greet { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; }
 .home-hero:has(> .wx-chip) .hh-row { min-height: 52px; align-items: center; }
+.home-hero > .wx-chip.wx-up { right: auto; bottom: auto !important; }
+.home-hero:has(> .wx-chip.wx-up) .hh-greet, .home-hero:has(> .wx-chip.wx-up) .hh-date { padding-right: 0; }
+.home-hero:has(> .wx-chip.wx-up) .hh-row { min-height: 0; }
