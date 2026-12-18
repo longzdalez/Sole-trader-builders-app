@@ -4,7 +4,7 @@ import './styles.css'
 import './redesign.css'
 import './redesign2.css'
 import { initCloud, cloudEnabled, useStatus, keepStorage } from './store'
-import { useRoute } from './router'
+import { useRoute, RestoreScroll } from './router'
 import Home, { FinishedJobs } from './pages/Home'
 import JobInfo, { JobTodos } from './pages/Job'
 import Docs from './pages/Docs'
@@ -94,6 +94,7 @@ function App() {
   const voicePage = jobId ? JOB_VOICE[r[2] || ''] : TOP_VOICE[r[0] || '']
   return <>
     <ErrorBoundary route={r.join('/')}>{page}</ErrorBoundary>
+    <RestoreScroll />
     <FeedbackHost />
     <AskFeedback />
     <UndoBar />
