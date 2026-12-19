@@ -269,15 +269,22 @@ function AiCard() {
   const [write, setWrite] = useState(false)
   const [ask, setAsk] = useState(false)
   const settings = useSettings()
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem(P + 'ai_open') === '1' } catch { return false } })
+  const toggle = () => { const v = !open; setOpen(v); try { localStorage.setItem(P + 'ai_open', v ? '1' : '0') } catch { } }
   if (!aiPossible()) return null
-  return <section className="card ai-home">
-    <div className="card-head"><h2><span className="ai-spark">✦</span> AI helper</h2></div>
+  return <section className={'card ai-home' + (open ? ' open' : ' shut')}>
+    <button className="ai-home-bar" onClick={toggle} aria-expanded={open}>
+      <span className="ai-spark">✦</span><b>AI helper</b><span className="ai-home-hint">{open ? '' : 'Quotes, messages, help'}</span>
+      <span className="ai-home-chev">{open ? '▴' : '▾'}</span>
+    </button>
+    {open && <>
     <div className="two">
       <button className="ai-home-btn" onClick={() => { const e = newEstimate(); nav(`/price/${e.id}?talk=1`) }}><span className="ai-spark">✦</span><b>Talk a quote</b><span>Describe the job, get the materials and days</span></button>
       <button className="ai-home-btn" onClick={() => setWrite(true)}><span className="ai-spark">✦</span><b>Write a message</b><span>Chasers, updates, running late…</span></button>
     </div>
-    {write && <WriteMessageSheet onClose={() => setWrite(false)} preset={{ purpose: 'custom' }} />}
     <button className="ai-ask-btn" onClick={() => setAsk(true)}><span className="ai-spark">✦</span><span><b>Ask TradeSolo</b><span>How do I…? Check my money, find a wrong entry</span></span></button>
+    </>}
+    {write && <WriteMessageSheet onClose={() => setWrite(false)} preset={{ purpose: 'custom' }} />}
     {ask && <AskSheet owners={settings.owners} onClose={() => setAsk(false)} />}
   </section>
 }

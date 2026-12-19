@@ -1,12 +1,10 @@
-.home-hero { position: relative; }
-.home-hero > .wx-chip { position: absolute !important; right: max(16px, calc((100% - 720px) / 2)); left: auto; top: auto; bottom: 18px !important; margin: 0 !important; z-index: 2;
-  width: min(212px, 52%) !important; height: 50px; display: flex; align-items: center; gap: 7px; padding: 0 12px 0 9px; border-radius: 16px; border: 0; text-align: left;
+.home-hero > .wx-chip { position: relative; z-index: 2; display: flex; align-items: center; gap: 9px; width: 100%; max-width: 720px; height: 52px; margin: 14px auto 0; padding: 0 14px 0 11px; border-radius: 16px; border: 0; text-align: left;
   background: linear-gradient(180deg, #ffffff, #fff6ec); color: var(--ink, #12261c);
   box-shadow: 0 4px 0 var(--orange, #ff8a3d), 0 10px 18px -8px rgba(0, 0, 0, .35), inset 0 1px 0 #fff; }
 .home-hero > .wx-chip:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--orange, #ff8a3d), 0 4px 8px -4px rgba(0, 0, 0, .3); }
 .wx-ic { font-size: 26px; line-height: 1; flex: 0 0 auto; }
 .wx-t { font-size: 22px; font-weight: 900; line-height: 1; flex: 0 0 auto; letter-spacing: -.5px; }
-.wx-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; margin-left: 2px; padding-left: 8px; border-left: 1.5px solid rgba(14, 74, 51, .12); }
+.wx-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.15; margin-left: 2px; padding-left: 8px; border-left: 1.5px solid rgba(14, 74, 51, .12); }
 .wx-txt small { font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wx-txt .wx-hl { font-weight: 700; color: var(--muted, #6b7a72); font-size: 12px; }
 .wx-now { display: flex; align-items: center; gap: 14px; padding: 6px 4px 14px; }
@@ -31,9 +29,4 @@
 .wx-full { display: flex; justify-content: center; width: 100%; text-decoration: none; margin-bottom: 12px; }
 .wx-where { border-top: 1px solid rgba(14, 74, 51, .08); padding-top: 10px; }
 .wx-credit { text-align: center; margin-top: 8px; }
-.home-hero:has(> .wx-chip) .hh-greet, .home-hero:has(> .wx-chip) .hh-date { padding-right: calc(min(212px, 52%) + 10px); }
-.home-hero:has(> .wx-chip) .hh-greet { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; }
-.home-hero:has(> .wx-chip) .hh-row { min-height: 52px; align-items: center; }
-.home-hero > .wx-chip.wx-up { right: auto; bottom: auto !important; }
-.home-hero:has(> .wx-chip.wx-up) .hh-greet, .home-hero:has(> .wx-chip.wx-up) .hh-date { padding-right: 0; }
-.home-hero:has(> .wx-chip.wx-up) .hh-row { min-height: 0; }
+.wx-go { flex: 0 0 auto; font-size: 13px; font-weight: 800; color: var(--orange-ink, #b35a14); }

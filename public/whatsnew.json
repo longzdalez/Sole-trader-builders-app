@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-19-01",
+    "title": "Tidier home page",
+    "items": [
+      {
+        "title": "AI helper folds away",
+        "text": "The AI helper is now a slim bar. Tap it to open Talk a quote, Write a message and Ask TradeSolo."
+      },
+      {
+        "title": "Weather under your greeting",
+        "text": "The weather now sits right across the top, under Good morning. Tap it for the forecast."
+      }
+    ]
+  },
+  {
     "id": "2026-12-18-04",
     "title": "Weather on the home page",
     "items": [
