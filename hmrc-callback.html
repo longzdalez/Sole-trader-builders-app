@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Back to TradeSolo</title>
+<style>body{font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#eef7f1;color:#0e4a33}p{font-weight:700}</style>
+</head><body><p>Taking you back to TradeSolo…</p>
+<script>
+  // HMRC sends the person back here after they sign in. Hand the code to the app, which finishes the connection.
+  var q = new URLSearchParams(location.search)
+  var next = './#/hmrc?' + new URLSearchParams({ code: q.get('code') || '', state: q.get('state') || '', error: q.get('error') || '', error_description: q.get('error_description') || '' }).toString()
+  location.replace(next)
+</script>
+</body></html>
