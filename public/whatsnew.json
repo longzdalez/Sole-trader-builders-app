@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-22-01",
+    "title": "Ready for HMRC's latest update",
+    "items": [
+      {
+        "title": "Tax estimate uses HMRC's newest version",
+        "text": "The HMRC tax estimate now uses HMRC's latest system, and shows any notes HMRC adds about corrections."
+      }
+    ]
+  },
+  {
     "id": "2026-12-19-01",
     "title": "Tidier home page",
     "items": [

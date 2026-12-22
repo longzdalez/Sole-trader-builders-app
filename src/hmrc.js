@@ -4,7 +4,7 @@ import { supabase, cloudEnabled, status } from './store'
 import { P } from './trades'
 
 // HMRC API versions (from the Accept header) for each area used
-export const V = { business: '2.0', obligations: '3.0', selfEmployment: '5.0', calculations: '8.0' }
+export const V = { business: '2.0', obligations: '3.0', selfEmployment: '5.0', calculations: '9.0' }
 
 function deviceId() {
   try {

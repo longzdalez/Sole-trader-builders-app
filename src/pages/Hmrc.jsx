@@ -62,6 +62,7 @@ function CalcView({ c }) {
       {eoy?.totalTaxableIncome != null && <p className="small muted">HMRC's guess for the whole year: taxable income {money(eoy.totalTaxableIncome)}.</p>}
     </> : <p className="small">HMRC hasn't got enough figures yet to work out the tax.</p>}
     {[...errs, ...warns].map((m, i) => <p key={i} className={'small ' + (errs.includes(m) ? 'error' : 'muted')}>{m.text}</p>)}
+    {(c?.messages?.customerServiceMessages || []).map((m, i) => <p key={'cs' + i} className="small muted">HMRC note: {m.text}</p>)}
     {c?.metadata?.calculationTimestamp && <p className="small muted">Worked out by HMRC {new Date(c.metadata.calculationTimestamp).toLocaleString('en-GB')}</p>}
   </div>
 }
