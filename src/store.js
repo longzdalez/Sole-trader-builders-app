@@ -151,10 +151,14 @@ function adoptLogin(id) {
 }
 // The phone is now syncing with a different owner (new login, or joined a partnership):
 // send everything already on the phone up to it and fetch everything from it
+// Only entries the cloud doesn't have yet are sent up (see pull). The phone's copy of an entry the cloud already
+// has must never overwrite it: the cloud's can be newer (your partner's changes), and a stale copy from this
+// phone would silently undo them. Real unsent changes made on this phone stay in "pending" and still go up.
+const LS_MERGE = P + 'cloud_merge'
 function adoptOwner(owner) {
   myId = owner
   if (localStorage.getItem(LS_UID) === owner) return
-  Object.keys(records).forEach(k => { pending[k] = true })
+  localStorage.setItem(LS_MERGE, '1')
   localStorage.removeItem(LS_SYNC)
   localStorage.removeItem(LS_FILES_SEEDED)
   localStorage.setItem(LS_UID, owner)
@@ -270,12 +274,18 @@ function applyRemote(row) {
 async function pull() {
   let since = localStorage.getItem(LS_SYNC) || '1970-01-01T00:00:00Z'
   let latest = since
+  const merging = localStorage.getItem(LS_MERGE) === '1', seen = new Set()
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase.from('records').select('*')
       .eq('owner', myId).gt('updated_at', since).order('updated_at').range(from, from + 999)
     if (error) throw error
-    data.forEach(row => { applyRemote(row); if (row.updated_at > latest) latest = row.updated_at })
+    data.forEach(row => { seen.add(row.id); applyRemote(row); if (row.updated_at > latest) latest = row.updated_at })
     if (data.length < 1000) break
+  }
+  // After switching login or joining a partnership: send up only what the cloud hasn't got
+  if (merging) {
+    Object.keys(records).forEach(id => { if (!seen.has(id)) pending[id] = true })
+    localStorage.removeItem(LS_MERGE)
   }
   localStorage.setItem(LS_SYNC, latest)
   save(); emit()
