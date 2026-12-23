@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-23-01",
+    "title": "Partnership fixes",
+    "items": [
+      {
+        "title": "Names always match",
+        "text": "Payments marked with a partner's name are always counted for that partner, even if the name was typed with an extra space or different capitals."
+      },
+      {
+        "title": "Safer signing in",
+        "text": "Signing in again on a phone no longer sends that phone's older copies over newer changes."
+      }
+    ]
+  },
+  {
     "id": "2026-12-22-01",
     "title": "Ready for HMRC's latest update",
     "items": [

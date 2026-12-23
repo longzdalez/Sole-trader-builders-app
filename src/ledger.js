@@ -57,6 +57,11 @@ export function allItems(owners) {
     out.push({ key: r.id, id: r.id, src: 'iou', kind: 'transfer', amount: num(d.amount), date: d.date || '', desc: `${d.from} owes ${d.to}${d.desc ? ': ' + d.desc : ''}`, cat: 'iou', payer: d.to, to: d.from, job: null, jobName: '', against: '', from: '' })
   })
   out.push(...openingItems(owners))
+  // Names typed with a stray space or different capitals ("Brian " / "brian") are the same partner
+  if (owners.length > 1) {
+    const same = n => { const t = String(n || '').trim(); return owners.find(o => o.trim().toLowerCase() === t.toLowerCase()) || t }
+    out.forEach(it => { it.payer = same(it.payer); it.to = same(it.to); it.against = same(it.against) })
+  }
   return out.sort((a, b) => b.date.localeCompare(a.date))
 }
 
